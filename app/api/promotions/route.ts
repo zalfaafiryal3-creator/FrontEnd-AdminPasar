@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../lib/server-activity";
 import { jsonError, requireStaff } from "../../../lib/server-auth";
 import {
   findUniqueStoreId,
@@ -98,6 +99,17 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return jsonError(error.message, 500);
+
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Menambahkan promo "${created.title}"`,
+      status: "Success",
+      details: `Toko: ${created.store}`,
+      ipAddress: getClientIp(request),
+    });
+
     return NextResponse.json(toPromotionDto(created as PromotionRow), {
       status: 201,
     });

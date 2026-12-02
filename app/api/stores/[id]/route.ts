@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import { jsonError, parsePositiveId, requireStaff } from "../../../../lib/server-auth";
 import { parseStoreInput } from "../../../../lib/server-store-validation";
 import { fetchStoreDetailDto, type DbStoreRow } from "../../../../lib/server-stores";
@@ -180,6 +181,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       updatedRow = fetched as unknown as DbStoreRow;
     }
 
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Memperbarui toko "${updatedRow.name}"`,
+      status: "Update",
+      details: `Toko ID ${id}`,
+      ipAddress: getClientIp(request),
+    });
+
     return NextResponse.json(await fetchStoreDetailDto(supabase, updatedRow));
   } catch (error) {
     return jsonError(
@@ -202,11 +213,21 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .from("Store")
     .delete()
     .eq("id", id)
-    .select("id")
+    .select("id, name")
     .maybeSingle();
 
   if (error) return jsonError(error.message, 500);
   if (!deleted) return jsonError("Toko tidak ditemukan.", 404);
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menghapus toko "${deleted.name}"`,
+    status: "Success",
+    details: `Toko ID ${id} dihapus`,
+    ipAddress: getClientIp(request),
+  });
 
   return NextResponse.json({ message: "Toko dihapus." });
 }

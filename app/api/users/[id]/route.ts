@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -83,6 +84,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
   if (!user) return jsonError("Pengguna tidak ditemukan.", 404);
 
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Memperbarui pengguna "${user.name}"`,
+    status: "Update",
+    details: `${user.email} (${user.status})`,
+    ipAddress: getClientIp(request),
+  });
+
   return NextResponse.json(user);
 }
 
@@ -103,11 +114,21 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .from("User")
     .delete()
     .eq("id", id)
-    .select("id")
+    .select("id, name, email")
     .maybeSingle();
 
   if (error) return jsonError(error.message, 500);
   if (!deleted) return jsonError("Pengguna tidak ditemukan.", 404);
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menghapus pengguna "${deleted.name}"`,
+    status: "Success",
+    details: `${deleted.email} dihapus`,
+    ipAddress: getClientIp(request),
+  });
 
   return NextResponse.json({ message: "Pengguna dihapus." });
 }

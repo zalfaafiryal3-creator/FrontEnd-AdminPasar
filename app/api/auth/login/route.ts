@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { compare, hashSync } from "bcryptjs";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import {
   cleanString,
   COOKIE_NAME,
@@ -55,10 +56,30 @@ export async function POST(request: NextRequest) {
       return jsonError(error.message, 500);
     }
 
+    const ipAddress = getClientIp(request);
     const valid = await compare(passwordValue, user ? user.passwordHash : DUMMY_HASH);
     if (!user || !valid) {
+      await logActivity({
+        userId: user?.id ?? null,
+        userName: user?.name ?? email,
+        userRole: user?.role ?? "guest",
+        action: "Gagal login (Password salah)",
+        status: "Gagal",
+        details: user ? `Percobaan login gagal untuk ${email}` : `Email tidak terdaftar: ${email}`,
+        ipAddress,
+      });
       return jsonError("Email atau password salah.", 401);
     }
+
+    await logActivity({
+      userId: user.id,
+      userName: user.name,
+      userRole: user.role,
+      action: "Berhasil login",
+      status: "Success",
+      details: `Login ke panel admin (${user.email})`,
+      ipAddress,
+    });
 
     const token = signAuthToken({ id: user.id, role: user.role });
     const response = NextResponse.json({ user: publicUser(user), token });

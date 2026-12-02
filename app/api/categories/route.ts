@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -74,6 +75,16 @@ export async function POST(request: NextRequest) {
       }
       return jsonError(error.message, 500);
     }
+
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Menambahkan kategori "${row.name}"`,
+      status: "Success",
+      details: `Kategori ID ${row.id}`,
+      ipAddress: getClientIp(request),
+    });
 
     return NextResponse.json(
       { id: row.id, name: row.name, storeCount: 0 },

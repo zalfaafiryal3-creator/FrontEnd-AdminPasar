@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -118,6 +119,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   if (error) return jsonError(error.message, 500);
   if (!seller) return jsonError("Penjual tidak ditemukan.", 404);
 
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Memperbarui penjual "${seller.name}"`,
+    status: "Update",
+    details: `Lapak: ${seller.shop}`,
+    ipAddress: getClientIp(request),
+  });
+
   return NextResponse.json(toSellerDto(seller));
 }
 
@@ -134,11 +145,21 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .from("Seller")
     .delete()
     .eq("id", id)
-    .select("id")
+    .select("id, name, shop")
     .maybeSingle();
 
   if (error) return jsonError(error.message, 500);
   if (!deleted) return jsonError("Penjual tidak ditemukan.", 404);
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menghapus penjual "${deleted.name}"`,
+    status: "Success",
+    details: `Lapak: ${deleted.shop} dihapus`,
+    ipAddress: getClientIp(request),
+  });
 
   return NextResponse.json({ message: "Penjual dihapus." });
 }

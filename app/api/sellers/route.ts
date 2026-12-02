@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -109,5 +110,16 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) return jsonError(error.message, 500);
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menambahkan penjual "${data.name}"`,
+    status: "Success",
+    details: `Lapak: ${data.shop}`,
+    ipAddress: getClientIp(request),
+  });
+
   return NextResponse.json(toSellerDto(data), { status: 201 });
 }

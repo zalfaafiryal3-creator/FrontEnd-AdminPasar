@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { getSupabaseServerClient } from "../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -74,6 +75,16 @@ export async function POST(request: NextRequest) {
     }
     return jsonError(error.message, 500);
   }
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menambahkan pengguna "${user.name}"`,
+    status: "Success",
+    details: `${user.email} (${user.role})`,
+    ipAddress: getClientIp(request),
+  });
 
   return NextResponse.json(user, { status: 201 });
 }

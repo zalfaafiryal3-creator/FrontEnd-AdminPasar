@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import { jsonError, parsePositiveId, requireStaff } from "../../../../lib/server-auth";
 import {
   findUniqueStoreId,
@@ -104,6 +105,17 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       .single();
 
     if (updateError) return jsonError(updateError.message, 500);
+
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Memperbarui promo "${updated.title}"`,
+      status: "Update",
+      details: `Status: ${updated.status}`,
+      ipAddress: getClientIp(request),
+    });
+
     return NextResponse.json(toPromotionDto(updated as PromotionRow));
   } catch (error) {
     return jsonError(
@@ -125,7 +137,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const supabase = getSupabaseServerClient();
     const { data: existing, error: findError } = await supabase
       .from("Promotion")
-      .select("id, store_id")
+      .select("id, title, store, store_id")
       .eq("id", id)
       .maybeSingle();
 
@@ -153,6 +165,17 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       .eq("id", id);
 
     if (delError) return jsonError(delError.message, 500);
+
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Menghapus promo "${existing.title}"`,
+      status: "Success",
+      details: `Toko: ${existing.store}`,
+      ipAddress: getClientIp(request),
+    });
+
     return NextResponse.json({ message: "Promo berhasil dihapus." });
   } catch (error) {
     return jsonError(

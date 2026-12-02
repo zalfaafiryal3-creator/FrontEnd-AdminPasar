@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../../lib/server-activity";
 import {
   cleanString,
   isRecord,
@@ -52,6 +53,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     .select("id", { count: "exact", head: true })
     .eq("categoryId", id);
 
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Memperbarui kategori "${row.name}"`,
+    status: "Update",
+    details: `Kategori ID ${id}`,
+    ipAddress: getClientIp(request),
+  });
+
   return NextResponse.json({
     id: row.id,
     name: row.name,
@@ -82,11 +93,21 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     .from("Category")
     .delete()
     .eq("id", id)
-    .select("id")
+    .select("id, name")
     .maybeSingle();
 
   if (error) return jsonError(error.message, 500);
   if (!deleted) return jsonError("Kategori tidak ditemukan.", 404);
+
+  await logActivity({
+    userId: auth.user.id,
+    userName: auth.user.name,
+    userRole: auth.user.role,
+    action: `Menghapus kategori "${deleted.name}"`,
+    status: "Success",
+    details: `Kategori ID ${id} dihapus`,
+    ipAddress: getClientIp(request),
+  });
 
   return NextResponse.json({ message: "Kategori dihapus." });
 }

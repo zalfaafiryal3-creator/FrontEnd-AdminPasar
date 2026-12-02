@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../lib/supabase-server";
+import { getClientIp, logActivity } from "../../../lib/server-activity";
 import { jsonError, parsePositiveId, requireStaff } from "../../../lib/server-auth";
 import { parseStoreInput, slugify, STORE_STATUSES } from "../../../lib/server-store-validation";
 import {
@@ -145,6 +146,16 @@ export async function POST(request: NextRequest) {
       );
       if (prodError) return jsonError(prodError.message, 500);
     }
+
+    await logActivity({
+      userId: auth.user.id,
+      userName: auth.user.name,
+      userRole: auth.user.role,
+      action: `Menambahkan toko "${created.name}"`,
+      status: "Success",
+      details: `Status: ${status}`,
+      ipAddress: getClientIp(request),
+    });
 
     return NextResponse.json(
       await fetchStoreDetailDto(supabase, created as unknown as DbStoreRow),
