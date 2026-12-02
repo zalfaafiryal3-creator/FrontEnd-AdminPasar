@@ -1,7 +1,5 @@
-// Fungsi untuk mengirim request ke backend.
-// Login disimpan backend sebagai cookie httpOnly, jadi cukup credentials: "include".
-
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+// Fungsi untuk mengirim request ke Next.js App Router API routes (/api/...) yang terhubung ke Supabase.
+// Login disimpan sebagai cookie httpOnly same-origin, jadi cukup credentials: "include".
 
 export class ApiError extends Error {
   status: number;
@@ -25,14 +23,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(path, {
       method: options.method ?? "GET",
       headers: hasBody ? { "Content-Type": "application/json" } : undefined,
       body: hasBody ? JSON.stringify(options.body) : undefined,
-      credentials: "include", // kirim dan terima cookie login
+      credentials: "include",
     });
   } catch {
-    throw new ApiError("Tidak dapat terhubung ke server. Pastikan backend sudah menyala.", 0);
+    throw new ApiError("Tidak dapat terhubung ke server. Silakan coba lagi.", 0);
   }
 
   let data: unknown = null;
@@ -67,14 +65,14 @@ export async function uploadImageToCloudinary(
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/upload`, {
+    response = await fetch("/api/upload", {
       method: "POST",
       body: formData,
       credentials: "include",
     });
   } catch {
     throw new ApiError(
-      "Tidak dapat terhubung ke server backend saat mengunggah foto.",
+      "Tidak dapat terhubung ke server saat mengunggah foto.",
       0,
     );
   }
@@ -91,13 +89,13 @@ export async function uploadImageToCloudinary(
     const message =
       typeof body.error === "string"
         ? body.error
-        : "Gagal mengunggah foto ke Cloudinary.";
+        : "Gagal mengunggah foto.";
     throw new ApiError(message, response.status);
   }
 
   const result = data as { url?: string };
   if (!result.url) {
-    throw new ApiError("URL foto tidak ditemukan dalam respon Cloudinary.", 500);
+    throw new ApiError("URL foto tidak ditemukan dalam respon upload.", 500);
   }
   return result.url;
 }
