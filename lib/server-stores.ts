@@ -74,27 +74,35 @@ export async function getStoreReviewMetrics(
   return map;
 }
 
-export async function getStoreProductCounts(
+export async function getStoreProductsMap(
   supabase: SupabaseClient,
   storeIds: number[],
-): Promise<Map<number, number>> {
+): Promise<Map<number, Omit<DbProduct, "storeId">[]>> {
   const ids = [...new Set(storeIds)];
-  const counts = new Map<number, number>();
-  if (ids.length === 0) return counts;
+  const productMap = new Map<number, Omit<DbProduct, "storeId">[]>();
+  if (ids.length === 0) return productMap;
 
   const { data, error } = await supabase
     .from("Product")
-    .select("storeId")
-    .in("storeId", ids);
+    .select("id, storeId, name, price, description, photoUrl")
+    .in("storeId", ids)
+    .order("id", { ascending: true });
 
-  if (error || !data) return counts;
+  if (error || !data) return productMap;
 
   for (const row of data) {
-    if (typeof row.storeId === "number") {
-      counts.set(row.storeId, (counts.get(row.storeId) ?? 0) + 1);
-    }
+    if (typeof row.storeId !== "number") continue;
+    const list = productMap.get(row.storeId) ?? [];
+    list.push({
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      description: row.description,
+      photoUrl: row.photoUrl,
+    });
+    productMap.set(row.storeId, list);
   }
-  return counts;
+  return productMap;
 }
 
 function unwrapCategory(cat: DbStoreRow["category"]): DbCategory {
@@ -149,17 +157,19 @@ export async function toStoreDtos(
   stores: DbStoreRow[],
 ) {
   const ids = stores.map((store) => store.id);
-  const [metrics, productCounts] = await Promise.all([
+  const [metrics, productMap] = await Promise.all([
     getStoreReviewMetrics(supabase, ids),
-    getStoreProductCounts(supabase, ids),
+    getStoreProductsMap(supabase, ids),
   ]);
 
-  return stores.map((store) =>
-    toStoreDto(store, {
+  return stores.map((store) => {
+    const products = productMap.get(store.id) ?? [];
+    return toStoreDto(store, {
       reviewMetric: metrics.get(store.id),
-      productCount: productCounts.get(store.id) ?? 0,
-    }),
-  );
+      productCount: products.length,
+      products,
+    });
+  });
 }
 
 export async function fetchStoreDetailDto(

@@ -1,174 +1,173 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import AdminLayout from "../../../../components/AdminLayout";
-import { createCategory } from "../../../../lib/admin-api";
+import TambahTokoModal, { type TokoData } from "../../../../components/TambahTokoModal";
+import { logActivity } from "../../../../lib/activity-log";
+import {
+  createCategory,
+  deleteCategory,
+  updateCategory,
+} from "../../../../lib/admin-api";
 import { ApiError } from "../../../../lib/api";
 import {
+  createStore,
   getManagedStores,
   getStoreCategories,
+  mapStoreFormToCreateRequest,
+  mapStoreFormToUpdateRequest,
+  updateStore,
   type Store,
   type StoreCategory,
+  type StoreStatus,
 } from "../../../../lib/store-api";
+import { useAuth } from "../../../../lib/user-auth";
 
-type Menu = {
-  id: string;
-  category: string;
-  item: string;
-  details: string;
+type SortMode = "most" | "least" | "name";
+type ViewMode = "kolom" | "tabel";
+
+const CATEGORY_ORDER_STORAGE_KEY = "pasar-admin-category-order";
+
+function categoryTheme(name: string): {
   icon: string;
-  leaf?: boolean;
-};
-
-function iconForCategory(category: string): { icon: string; leaf?: boolean } {
-  const lower = category.toLowerCase();
-  if (lower.includes("sayur") || lower.includes("buah") || lower.includes("mainan") || lower.includes("baju")) {
-    return { icon: "◉", leaf: true };
+  iconBoxClass: string;
+  badgeClass: string;
+} {
+  const lower = name.toLowerCase();
+  if (lower.includes("sayur") || lower.includes("buah")) {
+    return {
+      icon: "fa-leaf",
+      iconBoxClass: "bg-[#EEF6D6] text-[#4B6515] border border-[#4B6515]/30",
+      badgeClass: "bg-[#CFE6A0] text-[#3B5A12]",
+    };
+  }
+  if (lower.includes("legend")) {
+    return {
+      icon: "fa-bowl-food",
+      iconBoxClass: "bg-[#FBBF24] text-white",
+      badgeClass: "bg-[#FBBF24] text-white",
+    };
   }
   if (lower.includes("daging") || lower.includes("ikan")) {
-    return { icon: "≋", leaf: true };
+    return {
+      icon: "fa-fish",
+      iconBoxClass: "bg-[#4B6515] text-[#FBBF24]",
+      badgeClass: "bg-[#CFE6A0] text-[#3B5A12]",
+    };
   }
   if (lower.includes("sembako") || lower.includes("perabot")) {
-    return { icon: "◈" };
+    return {
+      icon: "fa-crown",
+      iconBoxClass: "bg-[#FBBF24] text-white",
+      badgeClass: "bg-[#FBBF24] text-white",
+    };
   }
-  return { icon: "✣" };
-}
-
-function storeToMenu(store: Store): Menu {
-  const { icon, leaf } = iconForCategory(store.category);
-  const details = store.zone
-    ? `${store.zone}${store.operatingHours ? ` • ${store.operatingHours}` : ""}`
-    : store.description || store.category;
+  if (lower.includes("mainan") || lower.includes("baju")) {
+    return {
+      icon: "fa-puzzle-piece",
+      iconBoxClass: "bg-[#4B6515] text-[#FBBF24]",
+      badgeClass: "bg-[#FBBF24] text-white",
+    };
+  }
+  if (lower.includes("makanan")) {
+    return {
+      icon: "fa-utensils",
+      iconBoxClass: "bg-[#FBBF24] text-white",
+      badgeClass: "bg-[#FBBF24] text-white",
+    };
+  }
   return {
-    id: String(store.id),
-    category: store.category,
-    item: store.name,
-    details,
-    icon,
-    leaf,
+    icon: "fa-tag",
+    iconBoxClass: "bg-[#4B6515] text-white",
+    badgeClass: "bg-[#CFE6A0] text-[#3B5A12]",
   };
 }
 
-function CategoryCard({
-  category,
-  entries,
-}: {
-  category: string;
-  entries: Menu[];
-}) {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const ITEMS_PER_PAGE = 5;
-  const slides = useMemo(() => {
-    const list: Menu[][] = [];
-    for (let i = 0; i < entries.length; i += ITEMS_PER_PAGE) {
-      list.push(entries.slice(i, i + ITEMS_PER_PAGE));
-    }
-    return list.length ? list : [[]];
-  }, [entries]);
+function statusLabelFromApi(status: StoreStatus): TokoData["status"] {
+  if (status === "tutup") return "Tutup";
+  if (status === "menunggu_verifikasi") return "Menunggu Verifikasi";
+  return "Buka";
+}
 
-  const activeSlide = Math.min(currentSlide, Math.max(0, slides.length - 1));
-  const currentEntries = slides[activeSlide] || [];
+function storeToTokoData(store: Store): TokoData {
+  return {
+    id: String(store.id),
+    store: store.name,
+    owner: store.owner,
+    category: store.category,
+    zone: store.zone,
+    status: statusLabelFromApi(store.status),
+    operatingHours: store.operatingHours || `${store.openTime || "06:00"} - ${store.closeTime || "17:00"}`,
+    establishedYear: store.establishedYear ? String(store.establishedYear) : "",
+    phone: store.phone,
+    email: store.email,
+    description: store.description,
+    bannerImage: store.bannerUrl,
+    logoImage: store.logoUrl,
+    products:
+      store.products && store.products.length > 0
+        ? store.products.map((product) => ({
+            id: String(product.id),
+            nama: product.name,
+            harga: String(product.price),
+            deskripsi: product.description,
+            foto: product.photoUrl,
+          }))
+        : [{ id: "item-1", nama: "", harga: "", deskripsi: "", foto: null }],
+  };
+}
 
-  return (
-    <section className="flex min-w-0 flex-col" key={category}>
-      <h2 className="relative z-[1] mx-auto -mb-[3px] grid min-h-[30px] w-[min(100%,184px)] place-items-center rounded-xl bg-[#594045] px-2 py-[5px] text-center text-[11px] leading-[1.3] font-bold text-white shadow-sm">
-        <span>{category}</span>
-        <small className="text-[9px] font-medium opacity-80">{entries.length} Toko</small>
-      </h2>
+function formatWibClock(date: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  })
+    .format(date)
+    .replace(".", ":");
+}
 
-      <div className="flex h-[360px] min-w-0 flex-col rounded-[19px] border border-[rgba(194,220,128,0.82)] bg-[#e3efc2] px-3 pt-[34px] pb-3 shadow-[0_5px_14px_rgba(75,101,21,0.07)] max-[980px]:px-2 max-[760px]:h-auto max-[760px]:px-3 max-[760px]:pt-8 max-[760px]:pb-3">
-        {/* Navigasi Slide Samping jika item lebih dari 5 */}
-        {slides.length > 1 && (
-          <div className="mb-2 flex items-center justify-between rounded-lg bg-white/60 px-2 py-1 text-[9px] font-semibold text-[#4b6515] shadow-xs">
-            <button
-              type="button"
-              disabled={activeSlide === 0}
-              onClick={() => setCurrentSlide((s) => Math.max(0, s - 1))}
-              className="flex h-5 w-5 items-center justify-center rounded bg-white text-[#4b6515] shadow-xs transition hover:bg-[#edf5d7] disabled:cursor-not-allowed disabled:opacity-30"
-              title="Slide sebelumnya"
-              aria-label="Slide sebelumnya"
-            >
-              <i className="fa-solid fa-chevron-left text-[8px]" />
-            </button>
-            <div className="flex items-center gap-1.5">
-              <span>Slide {activeSlide + 1} / {slides.length}</span>
-              <span className="flex gap-1">
-                {slides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCurrentSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === activeSlide ? "w-3 bg-[#4b6515]" : "w-1.5 bg-[#4b6515]/35 hover:bg-[#4b6515]/60"
-                    }`}
-                    title={`Ke slide ${idx + 1}`}
-                    aria-label={`Ke slide ${idx + 1}`}
-                  />
-                ))}
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled={activeSlide === slides.length - 1}
-              onClick={() => setCurrentSlide((s) => Math.min(slides.length - 1, s + 1))}
-              className="flex h-5 w-5 items-center justify-center rounded bg-white text-[#4b6515] shadow-xs transition hover:bg-[#edf5d7] disabled:cursor-not-allowed disabled:opacity-30"
-              title="Slide berikutnya"
-              aria-label="Slide berikutnya"
-            >
-              <i className="fa-solid fa-chevron-right text-[8px]" />
-            </button>
-          </div>
-        )}
-
-        {/* Daftar toko per slide (5 toko) */}
-        <div className="flex-1 overflow-hidden">
-          {currentEntries.map((menu) => (
-            <div
-              className="mb-[9px] flex min-w-0 items-center gap-2 rounded-[9px] p-1 text-[#594045] transition-colors duration-[140ms] hover:bg-[rgba(255,255,255,0.4)] max-[980px]:gap-[6px] max-[980px]:p-[3px] max-[760px]:mb-[8px] max-[760px]:gap-2 max-[760px]:p-1"
-              data-menu-id={menu.id}
-              key={menu.id}
-            >
-              <span
-                className={`grid h-[31px] w-[31px] shrink-0 place-items-center rounded-[10px] bg-[#fbbf24] text-sm text-[#4b6515] shadow-[0_2px_4px_rgba(75,101,21,0.13)] max-[980px]:h-7 max-[980px]:w-7 max-[980px]:text-xs max-[760px]:h-[31px] max-[760px]:w-[31px] max-[760px]:text-sm ${
-                  menu.leaf ? "bg-[#c2dc80]" : ""
-                }`}
-              >
-                {menu.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="mb-0.5 block truncate text-[10px] leading-[1.35] text-[#594045] max-[980px]:text-[9px] max-[760px]:text-[10px]">
-                  {menu.item}
-                </strong>
-                <small className="block truncate text-[8px] leading-[1.4] text-[#74666a] max-[980px]:text-[7px] max-[760px]:text-[8px]">
-                  • {menu.details}
-                </small>
-              </span>
-            </div>
-          ))}
-          {!currentEntries.length && (
-            <p className="my-auto py-8 text-center text-[9px] text-[#74666a]">
-              Belum ada toko di kategori ini.
-            </p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
+function readSavedCategoryOrder(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(CATEGORY_ORDER_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is number => typeof id === "number")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function Kategori() {
-  const [menus, setMenus] = useState<Menu[]>([]);
+  const { currentUser } = useAuth();
   const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [stores, setStores] = useState<Store[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pageError, setPageError] = useState("");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("Semua Kategori");
-  const [sortOption, setSortOption] = useState("Urutkan: Toko Terbanyak");
-  const [formError, setFormError] = useState("");
-  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const categoryMenuRef = useRef<HTMLDivElement>(null);
-  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [sortOrder, setSortOrder] = useState<SortMode>("most");
+  const [viewMode, setViewMode] = useState<ViewMode>("kolom");
+  const [lastSyncedTime, setLastSyncedTime] = useState(() => formatWibClock(new Date()));
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
+
+  // Modal Tambah/Edit Kategori
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<StoreCategory | null>(null);
+  const [categoryNameInput, setCategoryNameInput] = useState("");
+  const [categoryFormError, setCategoryFormError] = useState("");
+  const [isSubmittingCategory, setIsSubmittingCategory] = useState(false);
+
+  // Modal Tambah/Edit Toko
+  const [storeModalOpen, setStoreModalOpen] = useState(false);
+  const [storeDefaultCategory, setStoreDefaultCategory] = useState<string>("");
+  const [editingStore, setEditingStore] = useState<Store | null>(null);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -178,9 +177,15 @@ export default function Kategori() {
         getManagedStores(),
       ]);
       setCategories(catList);
-      setMenus(storeList.map(storeToMenu));
-    } catch {
-      // Abaikan jika gagal memuat sementara
+      setStores(storeList);
+      setLastSyncedTime(formatWibClock(new Date()));
+      setPageError("");
+    } catch (error) {
+      setPageError(
+        error instanceof Error
+          ? error.message
+          : "Gagal memuat data kategori dan toko dari Supabase.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -191,183 +196,802 @@ export default function Kategori() {
   }, [loadData]);
 
   useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target as Node;
-      if (categoryMenuRef.current && !categoryMenuRef.current.contains(target)) {
-        setCategoryMenuOpen(false);
-      }
-      if (sortMenuRef.current && !sortMenuRef.current.contains(target)) {
-        setSortMenuOpen(false);
-      }
+    if (!feedbackMessage) return;
+    const timer = window.setTimeout(() => setFeedbackMessage(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [feedbackMessage]);
+
+  const storesByCategory = useMemo(() => {
+    const grouped = new Map<string, Store[]>();
+    for (const cat of categories) {
+      grouped.set(cat.name, []);
     }
+    for (const store of stores) {
+      const list = grouped.get(store.category) ?? [];
+      list.push(store);
+      grouped.set(store.category, list);
+    }
+    return grouped;
+  }, [categories, stores]);
 
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
-
-  const categoryNames = useMemo(
-    () => [...new Set([...categories.map((cat) => cat.name), ...menus.map((menu) => menu.category)])],
-    [categories, menus],
+  const activeStoreCount = useMemo(
+    () => stores.filter((s) => s.status === "buka").length,
+    [stores],
   );
-  const menuCounts = menus.reduce<Record<string, number>>((counts, menu) => {
-    counts[menu.category] = (counts[menu.category] ?? 0) + 1;
-    return counts;
-  }, {});
-  const dominantCategory = Object.entries(menuCounts).sort((a, b) => b[1] - a[1])[0];
-  const dominantPercentage = menus.length && dominantCategory
-    ? Math.round((dominantCategory[1] / menus.length) * 100)
-    : 0;
-  const occupancyPercentage = Math.min(100, Math.round((menus.length / 90) * 100));
-  const groupedMenus = categoryNames.reduce<Record<string, Menu[]>>((groups, category) => {
-    if (categoryFilter !== "Semua Kategori" && categoryFilter !== category) return groups;
 
+  const dominantStats = useMemo(() => {
+    let bestName = "—";
+    let bestCount = 0;
+    for (const cat of categories) {
+      const count = (storesByCategory.get(cat.name) ?? []).length;
+      if (count > bestCount) {
+        bestCount = count;
+        bestName = cat.name;
+      }
+    }
+    const percentage = stores.length > 0 ? Math.round((bestCount / stores.length) * 100) : 0;
+    return { name: bestName, count: bestCount, percentage };
+  }, [categories, stores.length, storesByCategory]);
+
+  const occupancyPercentage = useMemo(
+    () => Math.min(100, Math.round((stores.length / 90) * 100)),
+    [stores.length],
+  );
+
+  const visibleColumns = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("id");
-    const categoryMatches = category.toLocaleLowerCase("id").includes(query);
-    const entries = menus.filter((menu) => menu.category === category
-      && (categoryMatches || `${menu.item} ${menu.category} ${menu.details}`.toLocaleLowerCase("id").includes(query)));
-    if (!query || categoryMatches || entries.length) groups[category] = categoryMatches ? menus.filter((menu) => menu.category === category) : entries;
-    return groups;
-  }, {});
+    const savedOrder = readSavedCategoryOrder();
+    const orderIndex = new Map(savedOrder.map((id, idx) => [id, idx]));
 
-  const sortedCategoryEntries = useMemo(() => {
-    const entries = Object.entries(groupedMenus);
-    if (sortOption === "Urutkan: A-Z") {
-      return entries.sort((a, b) => a[0].localeCompare(b[0], "id"));
-    }
-    return entries.sort((a, b) => b[1].length - a[1].length);
-  }, [groupedMenus, sortOption]);
+    const list = categories
+      .filter((cat) => categoryFilter === "ALL" || cat.name === categoryFilter)
+      .map((cat) => {
+        const allCatStores = storesByCategory.get(cat.name) ?? [];
+        const categoryMatches = query !== "" && cat.name.toLocaleLowerCase("id").includes(query);
+        const filteredStores = !query || categoryMatches
+          ? allCatStores
+          : allCatStores.filter((store) => {
+              const productNames = (store.products ?? []).map((p) => p.name).join(" ");
+              const haystack = `${store.name} ${store.zone} ${store.owner} ${store.description} ${store.category} ${productNames}`
+                .toLocaleLowerCase("id");
+              return haystack.includes(query);
+            });
 
-  async function addCategory(event: FormEvent<HTMLFormElement>) {
+        return {
+          category: cat,
+          totalCount: allCatStores.length,
+          stores: filteredStores,
+          categoryMatches,
+        };
+      })
+      .filter((col) => !query || col.categoryMatches || col.stores.length > 0);
+
+    return list.sort((a, b) => {
+      if (sortOrder === "most") {
+        return (
+          b.totalCount - a.totalCount ||
+          (orderIndex.get(a.category.id) ?? 999) - (orderIndex.get(b.category.id) ?? 999) ||
+          a.category.name.localeCompare(b.category.name, "id")
+        );
+      }
+      if (sortOrder === "least") {
+        return (
+          a.totalCount - b.totalCount ||
+          a.category.name.localeCompare(b.category.name, "id")
+        );
+      }
+      return a.category.name.localeCompare(b.category.name, "id");
+    });
+  }, [categories, categoryFilter, search, sortOrder, storesByCategory]);
+
+  function openAddCategoryModal() {
+    setEditingCategory(null);
+    setCategoryNameInput("");
+    setCategoryFormError("");
+    setCategoryModalOpen(true);
+  }
+
+  function openEditCategoryModal(cat: StoreCategory) {
+    setEditingCategory(cat);
+    setCategoryNameInput(cat.name);
+    setCategoryFormError("");
+    setCategoryModalOpen(true);
+  }
+
+  async function handleSaveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const category = String(formData.get("category") || "").trim();
-    setFormError("");
+    const trimmed = categoryNameInput.trim();
+    setCategoryFormError("");
 
-    if (!category) {
-      setFormError("Nama kategori wajib diisi.");
-      return;
-    }
-    if (categoryNames.some((name) => name.toLocaleLowerCase("id") === category.toLocaleLowerCase("id"))) {
-      setFormError(`Kategori "${category}" sudah tersedia.`);
+    if (trimmed.length < 2 || trimmed.length > 40) {
+      setCategoryFormError("Nama kategori harus 2 sampai 40 karakter.");
       return;
     }
 
-    setIsSubmitting(true);
+    const duplicate = categories.some(
+      (c) =>
+        c.id !== editingCategory?.id &&
+        c.name.toLocaleLowerCase("id") === trimmed.toLocaleLowerCase("id"),
+    );
+    if (duplicate) {
+      setCategoryFormError(`Kategori "${trimmed}" sudah ada.`);
+      return;
+    }
+
+    setIsSubmittingCategory(true);
     try {
-      const created = await createCategory(category);
-      setCategories((current) => [...current, created]);
-      form.reset();
-      dialogRef.current?.close();
+      if (editingCategory) {
+        await updateCategory(editingCategory.id, trimmed);
+        setFeedbackMessage(`Kategori "${trimmed}" berhasil diperbarui.`);
+      } else {
+        await createCategory(trimmed);
+        setFeedbackMessage(`Kategori "${trimmed}" berhasil ditambahkan.`);
+      }
+      setCategoryModalOpen(false);
+      await loadData();
     } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : "Gagal menyimpan kategori ke database.");
+      setCategoryFormError(
+        error instanceof ApiError ? error.message : "Gagal menyimpan kategori.",
+      );
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(cat: StoreCategory) {
+    const count = (storesByCategory.get(cat.name) ?? []).length;
+    if (count > 0) {
+      setPageError(
+        `Kategori "${cat.name}" masih memiliki ${count} toko. Pindahkan atau hapus toko terlebih dahulu.`,
+      );
+      return;
+    }
+
+    if (!window.confirm(`Hapus kategori "${cat.name}"?`)) return;
+
+    try {
+      await deleteCategory(cat.id);
+      setFeedbackMessage(`Kategori "${cat.name}" berhasil dihapus.`);
+      await loadData();
+    } catch (error) {
+      setPageError(
+        error instanceof Error ? error.message : "Gagal menghapus kategori.",
+      );
+    }
+  }
+
+  function openAddStoreForCategory(categoryName: string) {
+    setEditingStore(null);
+    setStoreDefaultCategory(categoryName);
+    setStoreModalOpen(true);
+  }
+
+  function openEditStoreModal(store: Store) {
+    setEditingStore(store);
+    setStoreDefaultCategory(store.category);
+    setStoreModalOpen(true);
+  }
+
+  async function handleSaveStore(formData: TokoData) {
+    if (editingStore) {
+      const payload = mapStoreFormToUpdateRequest(formData, categories, {
+        includeStatus: currentUser?.role === "admin",
+      });
+      await updateStore(editingStore.id, payload);
+      setFeedbackMessage(`Toko "${formData.store}" berhasil diperbarui.`);
+    } else {
+      const payload = mapStoreFormToCreateRequest(formData, categories);
+      await createStore(payload);
+      setFeedbackMessage(`Toko "${formData.store}" berhasil ditambahkan.`);
+    }
+    await loadData();
+  }
+
+  async function handleSaveStructureOrder() {
+    setIsSavingOrder(true);
+    try {
+      const orderedIds = visibleColumns.map((col) => col.category.id);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(CATEGORY_ORDER_STORAGE_KEY, JSON.stringify(orderedIds));
+      }
+      await logActivity({
+        userId: currentUser?.id ?? null,
+        userName: currentUser?.username ?? "Admin",
+        userRole: currentUser?.role ?? "admin",
+        action: "Menyimpan struktur urutan zonasi kategori",
+        status: "Update",
+        details: `${visibleColumns.length} kategori disinkronkan (${sortOrder})`,
+      });
+      setLastSyncedTime(formatWibClock(new Date()));
+      setFeedbackMessage("Struktur urutan zonasi berhasil disimpan dan disinkronkan.");
+    } catch (error) {
+      setPageError(
+        error instanceof Error ? error.message : "Gagal menyimpan struktur urutan.",
+      );
+    } finally {
+      setIsSavingOrder(false);
     }
   }
 
   return (
-    <AdminLayout activePage="categories" label="Admin Kategori">
-        <main className="page-view active management-view category-management flex min-h-[calc(100vh-58px)] flex-col px-6 py-[17px] pb-[18px] text-[#594045] max-[760px]:px-4 max-[560px]:px-3 max-[390px]:px-2.5">
-          <div className="mb-2 text-[9px] font-semibold tracking-[0.12em] text-[#74666a]">ADMIN PANEL &nbsp;›&nbsp; KATEGORISASI</div>
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-4 [&_h1]:mb-1 [&_h1]:text-[21px] [&_h1]:font-bold [&_h1]:leading-[1.3] [&_h1]:text-[#594045] [&_p]:text-xs [&_p]:leading-relaxed [&_p]:text-[#74666a] max-[760px]:[&_h1]:text-[19px] max-[560px]:[&_h1]:text-[17px] max-[560px]:gap-2"><div><h1>Kelola Kategori Toko Pasar Oro-Oro Dowo</h1><p>Kelola klasifikasi struktur kategori, dan penataan lapak pedagang di kawasan Pasar Oro-Oro Dowo Malang demi penataan pasar tradisional bersih berstandar SNI.</p></div><button className="inline-flex min-h-9 items-center gap-[7px] rounded-[9px] bg-[#c2dc80] px-[13px] py-2 text-xs text-[#594045] shadow-[0_3px_7px_rgba(75,101,21,0.12)] transition-all hover:-translate-y-px hover:bg-[#b5d36b] hover:shadow-[0_5px_10px_rgba(75,101,21,0.16)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4b6515] max-[560px]:ml-auto max-[560px]:min-h-8 max-[560px]:px-2.5 max-[560px]:py-[7px] max-[560px]:text-[10px]" type="button" onClick={() => { setFormError(""); dialogRef.current?.showModal(); }}><i className="fa-solid fa-plus"/> Tambah Kategori Baru</button></div>
-          <section className="management-summary category-summary mb-4 grid grid-cols-4 gap-3 max-[980px]:grid-cols-2 max-[560px]:grid-cols-1" aria-label="Ringkasan kategori">
-            <article className="summary-card flex min-w-0 items-center justify-between rounded-2xl border border-[#c2dc80]/60 bg-[#edf5d7] p-4 text-[#594045] shadow-sm"><div className="flex min-w-0 flex-col gap-1"><span className="text-[9px] font-bold tracking-wide text-[#4b6515]">TOTAL TOKO</span><strong className="text-xl">{menus.length}</strong><small className="text-[10px] text-[#74666a]">{menus.length} Aktif • bulan ini</small></div><i className="fa-solid fa-store text-lg text-[#4b6515]" /></article>
-            <article className="summary-card amber flex min-w-0 items-center justify-between rounded-2xl border border-[#fbbf24]/40 bg-[#fff0c2] p-4 text-[#594045] shadow-sm"><div className="flex min-w-0 flex-col gap-1"><span className="text-[9px] font-bold tracking-wide text-[#4b6515]">TOTAL KATEGORI</span><strong className="text-xl">{categoryNames.length} <small className="text-[10px] font-normal">kategori aktif</small></strong><small className="text-[10px] text-[#74666a]">Zonasi Standar Revitalisasi SNI</small></div><i className="fa-solid fa-shop text-lg text-[#4b6515]" /></article>
-            <article className="summary-card flex min-w-0 items-center justify-between rounded-2xl border border-[#c2dc80]/60 bg-[#edf5d7] p-4 text-[#594045] shadow-sm"><div className="flex min-w-0 flex-col gap-1"><span className="text-[9px] font-bold tracking-wide text-[#4b6515]">KATEGORI DOMINAN</span><strong className="summary-word text-xl">{dominantCategory?.[0] ?? "—"}</strong><small className="text-[10px] text-[#74666a]">({dominantPercentage}%) • {dominantCategory?.[1] ?? 0} Toko</small></div><i className="fa-solid fa-utensils text-lg text-[#4b6515]" /></article>
-            <article className="summary-card amber flex min-w-0 items-center justify-between rounded-2xl border border-[#fbbf24]/40 bg-[#fff0c2] p-4 text-[#594045] shadow-sm"><div className="flex min-w-0 flex-col gap-1"><span className="text-[9px] font-bold tracking-wide text-[#4b6515]">OKUPANSI ZONASI</span><strong className="text-xl">{occupancyPercentage}% <small className="text-[10px] font-normal">Lapak Terisi</small></strong><small className="occupancy-meter h-1.5 w-full overflow-hidden rounded-full bg-white"><i className="block h-full rounded-full bg-[#4b6515] transition-all" style={{ width: `${occupancyPercentage}%` }} /></small></div><i className="fa-solid fa-store text-lg text-[#4b6515]" /></article>
-          </section>
-          <div className="management-toolbar category-toolbar mb-3 flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-[60px] w-full min-w-0 flex-[1_1_300px] items-center gap-0 rounded-[18px] border border-[rgba(251,191,36,0.18)] bg-[#ffe4a1] px-4 py-[10px] text-[#4b6515] shadow-[0_3px_8px_rgba(75,101,21,0.04)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[rgba(75,101,21,0.45)] max-[560px]:min-h-[52px] max-[560px]:rounded-[14px] max-[560px]:px-[11px] max-[560px]:py-2"><i className="fa-solid fa-magnifying-glass grid h-9 w-9 shrink-0 place-items-center rounded-l-full bg-white p-0 text-xs text-[#4b6515] max-[560px]:h-[34px] max-[560px]:w-8"/><input className="h-9 min-w-0 max-w-full flex-[0_1_340px] rounded-r-full bg-white px-3 py-0 text-[10px] text-[#594045] outline-none placeholder:text-[#9c9695] max-[560px]:h-[34px] max-[560px]:flex-1 max-[560px]:text-[10px]" type="search" placeholder="Cari kategori, nama toko, blok..." aria-label="Cari kategori" value={search} onChange={(event) => setSearch(event.target.value)}/></label>
-            <div ref={categoryMenuRef} className="relative inline-flex min-w-[160px] items-center">
-              <button type="button" className="flex h-9 max-w-full items-center gap-2 rounded-lg border border-[#c2dc80]/70 bg-white px-3 py-2 text-left text-[10px] text-[#594045] shadow-[0_1px_0_rgba(255,255,255,0.7)] focus:outline-2 focus:outline-[#4b6515]" onClick={() => setCategoryMenuOpen((current) => !current)} aria-expanded={categoryMenuOpen} aria-haspopup="listbox">
-                <span className="flex-1 whitespace-nowrap">{categoryFilter}</span>
-                <span className="grid h-5 w-5 place-items-center rounded-full bg-[#edf5d7] text-[9px] text-[#4b6515]"><i className="fa-solid fa-chevron-down" /></span>
-              </button>
-              {categoryMenuOpen && (
-                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 overflow-hidden rounded-[12px] border border-[#dfecc4] bg-[#f8faf2] p-1.5 shadow-[0_8px_24px_rgba(75,101,21,0.08)]" role="listbox" aria-label="Pilih kategori">
-                  {[
-                    "Semua Kategori",
-                    ...categoryNames,
-                  ].map((category) => {
-                    const selected = categoryFilter === category;
-                    return (
-                      <button key={category} type="button" className={`flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[10px] transition ${selected ? "bg-[#eaf3d4] text-[#3e4f1a]" : "text-[#594045] hover:bg-[#edf5d7]"}`} onClick={() => { setCategoryFilter(category); setCategoryMenuOpen(false); }} role="option" aria-selected={selected}>
-                        <span>{category}</span>
-                        {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#4b6515]" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div ref={sortMenuRef} className="relative inline-flex min-w-[170px] items-center">
-              <button type="button" className="flex h-9 max-w-full items-center gap-2 rounded-lg border border-[#c2dc80]/70 bg-white px-3 py-2 text-left text-[10px] text-[#594045] shadow-[0_1px_0_rgba(255,255,255,0.7)] focus:outline-2 focus:outline-[#4b6515]" onClick={() => setSortMenuOpen((current) => !current)} aria-haspopup="listbox" aria-expanded={sortMenuOpen}>
-                <span className="flex-1 whitespace-nowrap">{sortOption}</span>
-                <span className="grid h-5 w-5 place-items-center rounded-full bg-[#edf5d7] text-[9px] text-[#4b6515]"><i className="fa-solid fa-chevron-down" /></span>
-              </button>
-              {sortMenuOpen && (
-                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 overflow-hidden rounded-[12px] border border-[#dfecc4] bg-[#f8faf2] p-1.5 shadow-[0_8px_24px_rgba(75,101,21,0.08)]" role="listbox" aria-label="Urutkan kategori">
-                  {[
-                    "Urutkan: Toko Terbanyak",
-                    "Urutkan: A-Z",
-                  ].map((option) => {
-                    const selected = sortOption === option;
-                    return (
-                      <button key={option} type="button" className={`flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[10px] transition ${selected ? "bg-[#eaf3d4] text-[#3e4f1a]" : "text-[#594045] hover:bg-[#edf5d7]"}`} onClick={() => { setSortOption(option); setSortMenuOpen(false); }} role="option" aria-selected={selected}>
-                        <span>{option}</span>
-                        {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#4b6515]" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <button className="category-tool-button inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#c2dc80]/70 bg-white px-3 text-[10px] font-semibold text-[#4b6515] hover:bg-[#edf5d7]" type="button"><i className="fa-solid fa-table-cells" /> Kelola Kategori</button>
-            <button className="category-tool-button inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#c2dc80]/70 bg-white px-3 text-[10px] font-semibold text-[#4b6515] hover:bg-[#edf5d7]" type="button"><i className="fa-solid fa-table" /> Tabel Detail</button>
+    <AdminLayout activePage="categories" label="Kategori Toko">
+      <main className="flex min-h-[calc(100vh-58px)] w-full min-w-0 flex-col bg-[#E8F1CE] px-6 py-5 text-[#181D1A] max-[980px]:px-4 max-[560px]:px-3">
+        {/* 1. Header & Breadcrumb */}
+        <div className="mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[#4B6515] uppercase">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; KATEGORI TOKO
+        </div>
+
+        <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl min-w-0">
+            <h1 className="m-0 text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#181D1A] max-[640px]:text-lg">
+              Kelola Kategori Toko Pasar Oro-Oro Dowo
+            </h1>
+            <p className="mt-1 mb-0 text-xs leading-relaxed text-[#414941]">
+              Kelola zonasi, struktur kategori komoditas, dan pemetaan lapak pedagang di kawasan Pasar Oro-Oro Dowo Malang demi penataan pasar tradisional bersih berstandar SNI.
+            </p>
           </div>
-          <div className="grid min-w-0 grid-cols-4 items-stretch gap-[10px] py-[14px] pb-2 max-[980px]:gap-2 max-[760px]:grid-cols-2 max-[760px]:gap-3">
-            {isLoading && !sortedCategoryEntries.length ? (
-              <p className="col-span-full p-[18px] text-center text-[11px] text-[#74666a]">Memuat kategori dan daftar toko dari database...</p>
-            ) : sortedCategoryEntries.map(([category, entries]) => (
-              <CategoryCard
-                key={category}
-                category={category}
-                entries={entries}
-              />
-            ))}
-            {!isLoading && !sortedCategoryEntries.length && <p className="col-span-full p-[18px] text-center text-[11px] text-[#74666a]">Kategori tidak ditemukan.</p>}
-          </div>
-          <div className="mt-auto flex flex-wrap items-center justify-end gap-3 py-3 pb-0.5 max-[560px]:gap-2">
-            <span className="category-standard hidden items-center gap-2 text-[9px] text-[#74666a] xl:inline-flex">
-              <i className="fa-solid fa-shield-halved text-[#4b6515]" /> Daftar toko tersinkronisasi otomatis dengan halaman Kelola Toko
+
+          <button
+            type="button"
+            onClick={openAddCategoryModal}
+            className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#FBBF24] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+          >
+            <i className="fa-solid fa-plus" />
+            <span>Tambah Kategori Baru</span>
+          </button>
+        </header>
+
+        {feedbackMessage && (
+          <div
+            role="status"
+            className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#4B6515]/25 bg-[#F4F9E6] px-4 py-2.5 text-xs font-semibold text-[#204E2B]"
+          >
+            <span>
+              <i className="fa-solid fa-circle-check mr-2 text-[#4B6515]" />
+              {feedbackMessage}
             </span>
-            <Link
-              href="/kelola-toko"
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#c2dc80] bg-white px-3 text-[10px] font-semibold text-[#4b6515] hover:bg-[#edf5d7]"
+            <button
+              type="button"
+              onClick={() => setFeedbackMessage("")}
+              className="cursor-pointer border-0 bg-transparent text-[#4B6515]"
+              aria-label="Tutup notifikasi"
             >
-              <i className="fa-solid fa-store" /> Kelola Toko
-            </Link>
-          </div>
-        </main>
-      <dialog className="m-auto max-h-[90vh] max-w-[min(92vw,420px)] rounded-2xl border border-[rgba(194,220,128,0.7)] bg-white text-[#594045] shadow-2xl backdrop:bg-black/40" ref={dialogRef}>
-        <form className="create-form w-[min(92vw,420px)] space-y-4 p-6" onSubmit={addCategory}>
-          <h2 className="text-lg font-bold text-[#594045]">Tambah Kategori Baru</h2>
-          <div className="create-fields grid gap-3 [&_input]:rounded-lg [&_input]:border [&_input]:border-[rgba(194,220,128,0.75)] [&_input]:p-2 [&_input]:text-[#594045] [&_input:focus]:border-[#4b6515] [&_input:focus]:outline-2 [&_input:focus]:outline-[rgba(194,220,128,0.45)]">
-            <label className="grid gap-1 text-xs font-semibold">
-              Nama Kategori Baru
-              <input className="rounded-lg border border-[rgba(194,220,128,0.75)] p-2 text-[#594045] focus:border-[#4b6515] focus:outline-2 focus:outline-[rgba(194,220,128,0.45)]" name="category" placeholder="Contoh: Aneka Minuman / Bumbu Dapur" required />
-            </label>
-          </div>
-          {formError && <p className="m-0 text-xs text-red-700" role="alert">{formError}</p>}
-          <div className="create-actions flex justify-end gap-2">
-            <button className="cancel-button rounded-lg bg-[#f2f1ec] px-4 py-2 text-xs text-[#594045] hover:bg-[#e7e5dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b6515]" type="button" onClick={() => dialogRef.current?.close()}>Batal</button>
-            <button className="add-button rounded-lg bg-[#c2dc80] px-4 py-2 text-xs font-semibold text-[#594045] hover:bg-[#b5d36b] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b6515]" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Menyimpan..." : "Tambah Kategori Baru"}
+              <i className="fa-solid fa-xmark" />
             </button>
           </div>
-        </form>
-      </dialog>
+        )}
+
+        {pageError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-800"
+          >
+            <span>{pageError}</span>
+            <button
+              type="button"
+              onClick={() => setPageError("")}
+              className="cursor-pointer border-0 bg-transparent text-red-700"
+              aria-label="Tutup pesan error"
+            >
+              <i className="fa-solid fa-xmark" />
+            </button>
+          </div>
+        )}
+
+        {/* 2. 4 KPI Summary Cards */}
+        <section
+          aria-label="Ringkasan statistik kategori dan zonasi"
+          className="mb-4 grid grid-cols-4 gap-3.5 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1"
+        >
+          {/* Card 1: TOTAL TOKO */}
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  TOTAL TOKO
+                </span>
+                <strong className="mt-1 block text-2xl font-extrabold text-[#181D1A]">
+                  {stores.length}
+                </strong>
+              </div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/45 text-base text-[#4B6515]">
+                <i className="fa-solid fa-store" />
+              </span>
+            </div>
+            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+              <span className="mr-1 font-bold text-[#204E2B]">•</span>
+              {activeStoreCount} Aktif bulan ini
+            </p>
+          </article>
+
+          {/* Card 2: TOTAL KATEGORI */}
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  TOTAL KATEGORI
+                </span>
+                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-extrabold text-[#181D1A]">
+                  <span>{categories.length}</span>
+                  <span className="text-xs font-semibold text-[#414941]">kategori</span>
+                </strong>
+              </div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-base text-[#D97706]">
+                <i className="fa-solid fa-layer-group" />
+              </span>
+            </div>
+            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+              Zonasi Standar Revitalisasi SNI
+            </p>
+          </article>
+
+          {/* Card 3: KATEGORI DOMINAN */}
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  KATEGORI DOMINAN
+                </span>
+                <strong className="mt-1 block truncate text-lg font-extrabold text-[#181D1A]">
+                  {dominantStats.name}{" "}
+                  <span className="text-sm font-bold text-[#4B6515]">
+                    ({dominantStats.percentage}%)
+                  </span>
+                </strong>
+              </div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/45 text-base text-[#4B6515]">
+                <i className="fa-solid fa-utensils" />
+              </span>
+            </div>
+            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+              {dominantStats.count} Toko &amp; Jajanan Tradisional
+            </p>
+          </article>
+
+          {/* Card 4: OKUPANSI ZONASI */}
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  OKUPANSI ZONASI
+                </span>
+                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-extrabold text-[#181D1A]">
+                  <span>{occupancyPercentage}%</span>
+                  <span className="text-xs font-semibold text-[#414941]">Lapak Terisi</span>
+                </strong>
+              </div>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-base text-[#D97706]">
+                <i className="fa-solid fa-chart-pie" />
+              </span>
+            </div>
+            <div className="mt-3">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
+                <div
+                  className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
+                  style={{ width: `${occupancyPercentage}%` }}
+                />
+              </div>
+            </div>
+          </article>
+        </section>
+
+        {/* 3. Bar Filter, Pencarian & Pengurutan */}
+        <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-xs">
+          <label className="flex h-10 min-w-[220px] flex-[1_1_240px] items-center gap-2.5 rounded-xl bg-[#EEF4DC] px-3.5 focus-within:outline-2 focus-within:outline-[#4B6515]">
+            <i className="fa-solid fa-magnifying-glass text-xs text-[#4B6515]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari kategori, nama toko, blok..."
+              aria-label="Cari kategori, nama toko, atau blok"
+              className="w-full min-w-0 border-0 bg-transparent text-xs text-[#181D1A] outline-none placeholder:text-[#5F685A]"
+            />
+          </label>
+
+          <select
+            aria-label="Filter kategori"
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="h-10 min-w-[180px] cursor-pointer rounded-xl border border-[#DFE6CC] bg-white px-3 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
+          >
+            <option value="ALL">Semua Kategori ({categories.length})</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.name}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Urutan kategori"
+            value={sortOrder}
+            onChange={(event) => setSortOrder(event.target.value as SortMode)}
+            className="h-10 min-w-[190px] cursor-pointer rounded-xl border border-[#DFE6CC] bg-white px-3 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
+          >
+            <option value="most">Urutan: Toko Terbanyak</option>
+            <option value="least">Urutan: Toko Tersedikit</option>
+            <option value="name">Urutan: Nama A-Z</option>
+          </select>
+
+          <div
+            className="flex items-center gap-1 rounded-xl border border-[#DFE6CC] bg-[#EEF4DC] p-1"
+            role="group"
+            aria-label="Pilih mode tampilan"
+          >
+            <button
+              type="button"
+              aria-pressed={viewMode === "kolom"}
+              onClick={() => setViewMode("kolom")}
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 text-[11px] font-semibold transition ${
+                viewMode === "kolom"
+                  ? "bg-white text-[#181D1A] shadow-xs"
+                  : "bg-transparent text-[#414941] hover:bg-white/60"
+              }`}
+            >
+              <i className="fa-solid fa-table-columns" />
+              <span>Kolom Kategori</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "tabel"}
+              onClick={() => setViewMode("tabel")}
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3 text-[11px] font-semibold transition ${
+                viewMode === "tabel"
+                  ? "bg-white text-[#181D1A] shadow-xs"
+                  : "bg-transparent text-[#414941] hover:bg-white/60"
+              }`}
+            >
+              <i className="fa-solid fa-table-list" />
+              <span>Tabel Detail</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4. Konten Utama: Kanban Kolom Kategori / Tabel Detail */}
+        {isLoading && !categories.length ? (
+          <div className="rounded-2xl bg-white/80 p-10 text-center text-xs font-medium text-[#414941]">
+            Memuat data kategori, toko, dan produk dari Supabase...
+          </div>
+        ) : viewMode === "kolom" ? (
+          <div className="overflow-x-auto pb-2 [scrollbar-color:#9EB85E_#E8F1CE] [scrollbar-width:thin]">
+            <div className="flex min-w-full items-start gap-3">
+              {visibleColumns.map(({ category, stores: catStores }) => {
+                const theme = categoryTheme(category.name);
+                return (
+                  <section
+                    key={category.id}
+                    className="flex w-[245px] min-w-[235px] shrink-0 flex-col rounded-[18px] bg-[#D9E8B5] p-2.5 shadow-xs"
+                  >
+                    {/* Header Kolom */}
+                    <header className="flex items-start justify-between gap-2 px-1 pt-0.5 pb-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs shadow-xs ${theme.iconBoxClass}`}
+                        >
+                          <i className={`fa-solid ${theme.icon}`} />
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <h2 className="m-0 truncate text-xs font-extrabold text-[#1F2A10]">
+                            {category.name}
+                          </h2>
+                          <p className="mt-0.5 mb-0 text-[10px] font-semibold text-[#4B6515]">
+                            {catStores.length} Toko
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditCategoryModal(category)}
+                          title={`Edit kategori ${category.name}`}
+                          aria-label={`Edit kategori ${category.name}`}
+                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-md border-0 bg-white/70 text-[10px] text-[#4B6515] hover:bg-white"
+                        >
+                          <i className="fa-solid fa-pen" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(category)}
+                          title={`Hapus kategori ${category.name}`}
+                          aria-label={`Hapus kategori ${category.name}`}
+                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-md border-0 bg-white/70 text-[10px] text-red-700 hover:bg-white"
+                        >
+                          <i className="fa-solid fa-trash" />
+                        </button>
+                      </div>
+                    </header>
+
+                    {/* Daftar Kartu Toko */}
+                    <div className="flex flex-col gap-2">
+                      {catStores.map((store) => {
+                        const zoneBadge = store.zone.trim() || `Kios #${store.id}`;
+                        const ratingText =
+                          store.rating > 0 ? store.rating.toFixed(1) : "0.0";
+                        const productTags = (store.products ?? []).slice(0, 3);
+                        const hoursText =
+                          store.openTime && store.closeTime
+                            ? `${store.openTime}–${store.closeTime}`
+                            : store.operatingHours || "06:00–17:00";
+                        const statusDot =
+                          store.status === "buka"
+                            ? "bg-[#22C55E]"
+                            : store.status === "menunggu_verifikasi"
+                              ? "bg-[#FBBF24]"
+                              : "bg-red-500";
+
+                        return (
+                          <article
+                            key={store.id}
+                            onClick={() => openEditStoreModal(store)}
+                            className="cursor-pointer rounded-xl bg-white p-2.5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+                            title="Klik untuk mengedit data toko"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`max-w-[130px] truncate rounded px-1.5 py-[3px] text-[10px] font-bold leading-none ${theme.badgeClass}`}
+                              >
+                                {zoneBadge}
+                              </span>
+                              <span
+                                className="shrink-0 text-[10px] font-bold text-[#D97706]"
+                                title={`${store.reviewCount} ulasan`}
+                              >
+                                <i className="fa-solid fa-star mr-0.5 text-[9px] text-[#FBBF24]" />
+                                {ratingText}
+                              </span>
+                            </div>
+
+                            <h3 className="mt-2 mb-0 truncate text-xs font-bold text-[#181D1A]">
+                              {store.name}
+                            </h3>
+
+                            <p className="mt-1 mb-0 line-clamp-2 text-[10px] leading-snug text-[#414941]">
+                              {store.description || "Pedagang terdaftar di Pasar Oro-Oro Dowo Malang."}
+                            </p>
+
+                            {productTags.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                {productTags.map((product) => (
+                                  <span
+                                    key={product.id}
+                                    className="max-w-[110px] truncate rounded-full bg-[#FBBF24] px-2 py-[3px] text-[9px] font-semibold leading-none text-[#3B2F00]"
+                                  >
+                                    {product.name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F1F5EA] pt-2 text-[9px] font-medium text-[#414941]">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} />
+                                <span>{hoursText}</span>
+                              </span>
+                              <span className="max-w-[95px] truncate text-right font-semibold text-[#4B6515]">
+                                {store.zone || "Pasar Oro-Oro"}
+                              </span>
+                            </div>
+                          </article>
+                        );
+                      })}
+
+                      {!catStores.length && (
+                        <p className="rounded-xl bg-white/75 px-3 py-5 text-center text-[10px] font-medium text-[#4B6515]">
+                          Belum ada toko di kategori ini.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Footer Kolom */}
+                    <button
+                      type="button"
+                      onClick={() => openAddStoreForCategory(category.name)}
+                      className="mt-2.5 w-full cursor-pointer rounded-xl border-0 bg-[#FBBF24] py-2 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+                    >
+                      + Tambah Toko
+                    </button>
+                  </section>
+                );
+              })}
+
+              {!visibleColumns.length && (
+                <div className="w-full rounded-2xl bg-white/80 p-8 text-center text-xs text-[#414941]">
+                  Kategori atau toko tidak ditemukan untuk kata kunci tersebut.
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl bg-white shadow-xs">
+            <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+              <thead className="bg-[#C2DC80] text-[#1F2A10]">
+                <tr>
+                  <th className="px-4 py-3 font-bold">BLOK / ZONA</th>
+                  <th className="px-4 py-3 font-bold">NAMA TOKO</th>
+                  <th className="px-4 py-3 font-bold">KATEGORI</th>
+                  <th className="px-4 py-3 font-bold">PRODUK UNGGULAN</th>
+                  <th className="px-4 py-3 font-bold">JAM OPERASIONAL</th>
+                  <th className="px-4 py-3 font-bold">RATING</th>
+                  <th className="px-4 py-3 font-bold text-right">AKSI</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleColumns.some((col) => col.stores.length > 0) ? (
+                  visibleColumns.flatMap((col) =>
+                    col.stores.map((store) => (
+                      <tr
+                        key={store.id}
+                        className="border-t border-[#E8EED6] transition-colors hover:bg-[#F7FAEE]"
+                      >
+                        <td className="px-4 py-2.5 font-bold text-[#4B6515]">
+                          {store.zone || `Kios #${store.id}`}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <strong className="block text-[#181D1A]">{store.name}</strong>
+                          <span className="line-clamp-1 text-[11px] text-[#414941]">
+                            {store.description || "-"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 font-medium text-[#181D1A]">
+                          {col.category.name}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap gap-1">
+                            {(store.products ?? []).slice(0, 3).map((product) => (
+                              <span
+                                key={product.id}
+                                className="rounded-full bg-[#FBBF24] px-2 py-0.5 text-[10px] font-semibold text-[#3B2F00]"
+                              >
+                                {product.name}
+                              </span>
+                            ))}
+                            {!(store.products ?? []).length && (
+                              <span className="text-[11px] text-[#747B73]">—</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-[#414941]">
+                          {store.operatingHours || `${store.openTime} - ${store.closeTime}`}
+                        </td>
+                        <td className="px-4 py-2.5 font-semibold text-[#D97706]">
+                          ★ {store.rating > 0 ? store.rating.toFixed(1) : "0.0"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditStoreModal(store)}
+                            className="cursor-pointer rounded-lg border border-[#C2DC80] bg-[#EEF6D6] px-2.5 py-1 text-[11px] font-semibold text-[#4B6515] hover:bg-[#C2DC80]/40"
+                          >
+                            Edit Toko
+                          </button>
+                        </td>
+                      </tr>
+                    )),
+                  )
+                ) : (
+                  <tr className="border-t border-[#E8EED6]">
+                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#414941]">
+                      Belum ada toko yang sesuai dengan filter saat ini.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* 5. Banner Footer Informasi Zonasi */}
+        <footer className="mt-4 flex flex-wrap items-center gap-3.5 rounded-2xl bg-[#D9E8B5] px-5 py-4 shadow-xs">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#4B6515] text-lg text-[#FBBF24]">
+            <i className="fa-solid fa-shield-halved" />
+          </span>
+          <div className="min-w-0 flex-1 basis-[260px]">
+            <h3 className="m-0 text-sm font-extrabold text-[#1F2A10]">
+              Standardisasi Tata Ruang Zonasi Pasar Oro-Oro Dowo
+            </h3>
+            <p className="mt-0.5 mb-0 text-[11px] leading-snug text-[#3B3A35]">
+              Semua kategori tunduk pada Perda Kebersihan &amp; Zonasi Pemkot Malang. Terakhir disinkronkan hari ini pukul {lastSyncedTime} WIB.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSavingOrder}
+            onClick={handleSaveStructureOrder}
+            className="min-h-10 shrink-0 cursor-pointer rounded-xl border-0 bg-[#FBBF24] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-px hover:bg-[#f59e0b] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+          >
+            {isSavingOrder ? "Menyimpan..." : "Simpan Struktur Urutan"}
+          </button>
+        </footer>
+      </main>
+
+      {/* Modal Tambah / Edit Kategori */}
+      {categoryModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setCategoryModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="category-modal-title"
+        >
+          <form
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 text-[#181D1A] shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={handleSaveCategory}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="category-modal-title" className="m-0 text-base font-bold text-[#181D1A]">
+                {editingCategory ? "Edit Nama Kategori" : "Tambah Kategori Baru"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCategoryModalOpen(false)}
+                aria-label="Tutup modal kategori"
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#EBEFEA] text-xs text-[#181D1A]"
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+
+            <label className="grid gap-1.5 text-xs font-semibold text-[#181D1A]">
+              <span>Nama Kategori</span>
+              <input
+                type="text"
+                value={categoryNameInput}
+                onChange={(event) => setCategoryNameInput(event.target.value)}
+                placeholder="Contoh: Aneka Minuman / Bumbu Dapur"
+                maxLength={40}
+                required
+                className="rounded-xl border border-[#C2DC80] px-3 py-2.5 text-xs text-[#181D1A] focus:border-[#4B6515] focus:outline-none"
+              />
+            </label>
+
+            {categoryFormError && (
+              <p className="m-0 text-xs font-medium text-red-700" role="alert">
+                {categoryFormError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCategoryModalOpen(false)}
+                className="cursor-pointer rounded-xl border-0 bg-[#F2F1EC] px-4 py-2 text-xs font-semibold text-[#414941] hover:bg-[#E7E5DC]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingCategory}
+                className="cursor-pointer rounded-xl border-0 bg-[#FBBF24] px-4 py-2 text-xs font-bold text-white hover:bg-[#f59e0b] disabled:opacity-60"
+              >
+                {isSubmittingCategory
+                  ? "Menyimpan..."
+                  : editingCategory
+                    ? "Simpan Perubahan"
+                    : "Tambah Kategori"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Tambah / Edit Toko */}
+      <TambahTokoModal
+        key={editingStore ? `edit-${editingStore.id}` : `add-${storeDefaultCategory}`}
+        isOpen={storeModalOpen}
+        onClose={() => {
+          setStoreModalOpen(false);
+          setEditingStore(null);
+        }}
+        onSave={handleSaveStore}
+        categoryOptions={categories.map((cat) => ({ id: cat.id, name: cat.name }))}
+        defaultCategory={storeDefaultCategory}
+        initialData={editingStore ? storeToTokoData(editingStore) : undefined}
+        isEditing={Boolean(editingStore)}
+        canEditStatus={currentUser?.role === "admin"}
+      />
     </AdminLayout>
   );
 }

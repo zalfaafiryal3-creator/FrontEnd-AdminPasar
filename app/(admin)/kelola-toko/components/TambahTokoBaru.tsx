@@ -38,6 +38,7 @@ type TambahTokoBaruProps = {
   onClose?: () => void;
   onSave?: (data: TokoData) => Promise<void>;
   categoryOptions: Array<{ id: number; name: string }>;
+  defaultCategory?: string;
   initialData?: TokoData;
   isEditing?: boolean;
   canEditStatus?: boolean;
@@ -56,6 +57,7 @@ export default function TambahTokoBaru({
   onClose = () => {},
   onSave = async () => {},
   categoryOptions,
+  defaultCategory,
   initialData,
   isEditing = false,
   canEditStatus = false,
@@ -65,7 +67,9 @@ export default function TambahTokoBaru({
   // 1. Informasi Utama
   const [namaToko, setNamaToko] = useState(initialData?.store ?? "");
   const [namaPemilik, setNamaPemilik] = useState(initialData?.owner ?? "");
-  const [kategori, setKategori] = useState(initialData?.category ?? categoryOptions[0]?.name ?? "");
+  const [kategori, setKategori] = useState(
+    initialData?.category ?? defaultCategory ?? categoryOptions[0]?.name ?? "",
+  );
   const [nomorBlok, setNomorBlok] = useState(initialData?.zone ?? "");
 
   // 2. Status & Operasional
@@ -103,16 +107,18 @@ export default function TambahTokoBaru({
   const [uploadingStatus, setUploadingStatus] = useState("");
 
   useEffect(() => {
-    if (!initialData && categoryOptions.length > 0 && !categoryOptions.some((category) => category.name === kategori)) {
+    if (!initialData && defaultCategory && categoryOptions.some((c) => c.name === defaultCategory)) {
+      setKategori(defaultCategory);
+    } else if (!initialData && categoryOptions.length > 0 && !categoryOptions.some((category) => category.name === kategori)) {
       setKategori(categoryOptions[0].name);
     }
-  }, [categoryOptions, initialData, kategori]);
+  }, [categoryOptions, defaultCategory, initialData, kategori]);
 
   useEffect(() => {
     if (isOpen) return;
     setNamaToko("");
     setNamaPemilik("");
-    setKategori(categoryOptions[0]?.name ?? "");
+    setKategori(defaultCategory ?? categoryOptions[0]?.name ?? "");
     setNomorBlok("");
     setStatusKios(initialData?.status ?? "Buka");
     setJamBuka("06:00");

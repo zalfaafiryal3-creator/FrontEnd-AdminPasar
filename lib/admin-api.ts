@@ -43,6 +43,13 @@ export function createCategory(name: string): Promise<StoreCategory> {
   });
 }
 
+export function updateCategory(id: number, name: string): Promise<StoreCategory> {
+  return apiRequest<StoreCategory>(`/api/categories/${id}`, {
+    method: "PUT",
+    body: { name },
+  });
+}
+
 export function deleteCategory(id: number): Promise<{ message: string }> {
   return apiRequest<{ message: string }>(`/api/categories/${id}`, {
     method: "DELETE",
