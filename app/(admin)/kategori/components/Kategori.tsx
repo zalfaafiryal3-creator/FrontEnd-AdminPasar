@@ -27,6 +27,7 @@ type SortMode = "most" | "least" | "name";
 type ViewMode = "kolom" | "tabel";
 
 const CATEGORY_ORDER_STORAGE_KEY = "pasar-admin-category-order";
+const MAX_STORES_PER_COLUMN = 5;
 
 function categoryTheme(name: string): {
   icon: string;
@@ -655,9 +656,11 @@ export default function Kategori() {
           </div>
         ) : viewMode === "kolom" ? (
           <div className="overflow-x-auto pb-2 [scrollbar-color:#9EB85E_#E8F1CE] [scrollbar-width:thin]">
-            <div className="flex min-w-full items-start gap-3">
+            <div className="flex min-w-full items-stretch gap-3">
               {visibleColumns.map(({ category, stores: catStores }) => {
                 const theme = categoryTheme(category.name);
+                const displayedStores = catStores.slice(0, MAX_STORES_PER_COLUMN);
+                const hasMoreStores = catStores.length > MAX_STORES_PER_COLUMN;
                 return (
                   <section
                     key={category.id}
@@ -703,9 +706,9 @@ export default function Kategori() {
                       </div>
                     </header>
 
-                    {/* Daftar Kartu Toko */}
-                    <div className="flex flex-col gap-2">
-                      {catStores.map((store) => {
+                    {/* Daftar Kartu Toko (maksimal 5 per kolom) */}
+                    <div className="flex flex-1 flex-col gap-2">
+                      {displayedStores.map((store) => {
                         const zoneBadge = store.zone.trim() || `Kios #${store.id}`;
                         const ratingText =
                           store.rating > 0 ? store.rating.toFixed(1) : "0.0";
@@ -777,7 +780,7 @@ export default function Kategori() {
                         );
                       })}
 
-                      {!catStores.length && (
+                      {!displayedStores.length && (
                         <p className="rounded-xl bg-white/75 px-3 py-5 text-center text-[10px] font-medium text-[#4B6515]">
                           Belum ada toko di kategori ini.
                         </p>
@@ -785,13 +788,27 @@ export default function Kategori() {
                     </div>
 
                     {/* Footer Kolom */}
-                    <button
-                      type="button"
-                      onClick={() => openAddStoreForCategory(category.name)}
-                      className="mt-2.5 w-full cursor-pointer rounded-xl border-0 bg-[#FBBF24] py-2 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
-                    >
-                      + Tambah Toko
-                    </button>
+                    <div className="mt-2.5 flex flex-col gap-1.5">
+                      {hasMoreStores && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategoryFilter(category.name);
+                            setViewMode("tabel");
+                          }}
+                          className="w-full cursor-pointer rounded-lg border border-[#4B6515]/25 bg-white/80 py-1.5 text-[10px] font-bold text-[#4B6515] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+                        >
+                          Lihat semua ({catStores.length} toko) &rarr;
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openAddStoreForCategory(category.name)}
+                        className="w-full cursor-pointer rounded-xl border-0 bg-[#FBBF24] py-2 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+                      >
+                        + Tambah Toko
+                      </button>
+                    </div>
                   </section>
                 );
               })}
