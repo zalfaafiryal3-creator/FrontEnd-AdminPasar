@@ -1,1 +1,287 @@
 @import "tailwindcss";
+
+.store-admin-layout {
+  grid-template-columns: 210px minmax(0, 1fr);
+  background: #edf4dc;
+  color: #27351f;
+}
+
+.store-admin-layout .sidebar {
+  padding: 18px 12px;
+  background: #dcebb8;
+}
+
+.store-admin-layout .sidebar-brand {
+  gap: 9px;
+  padding: 0 4px 15px;
+}
+
+.store-admin-layout .logo-roof-icon {
+  width: 40px;
+  height: 34px;
+}
+
+.store-admin-layout .brand-name {
+  font-size: 11px;
+}
+
+.store-admin-layout .brand-subtitle {
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.store-admin-layout .sidebar-nav {
+  gap: 3px;
+  margin-top: 12px;
+}
+
+.store-admin-layout .nav-item {
+  min-height: 34px;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 10px;
+}
+
+.store-admin-layout .nav-item[aria-current="page"] {
+  background: #ffbf22;
+  color: #354422;
+  box-shadow: none;
+}
+
+.store-admin-layout .nav-item i {
+  width: 15px;
+  font-size: 11px;
+}
+
+.store-admin-layout .market-status {
+  gap: 8px;
+  border-radius: 9px;
+  background: #c6df83;
+  padding: 9px;
+  font-size: 10px;
+}
+
+.store-admin-layout .market-status strong {
+  font-size: 9px;
+}
+
+.store-admin-layout .market-status small {
+  font-size: 8px;
+}
+
+.store-admin-layout .main-content {
+  background: #edf4dc;
+}
+
+.store-admin-topbar {
+  height: 42px;
+  gap: 12px;
+  border-color: #d8e6bf;
+  background: #edf4dc;
+  padding-right: 22px;
+  padding-left: 22px;
+}
+
+.store-admin-menu-toggle {
+  display: none;
+}
+
+.store-admin-layout .notification-box {
+  height: 28px;
+  width: 28px;
+  background: transparent;
+}
+
+.store-admin-layout .admin-profile {
+  gap: 6px;
+  border: 0;
+  padding-left: 0;
+}
+
+.store-admin-layout .profile-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.store-admin-layout .admin-name {
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.store-admin-layout .admin-role {
+  font-size: 8px;
+  line-height: 1.2;
+}
+
+.store-admin-layout .logout-button {
+  height: 28px;
+  width: 24px;
+}
+
+.store-admin-layout .management-view {
+  padding: 12px 22px 18px;
+}
+
+.store-admin-layout .page-breadcrumb {
+  margin-bottom: 5px;
+  color: #667653;
+  font-size: 8px;
+}
+
+.store-admin-layout .page-heading {
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+
+.store-admin-layout .page-heading > div {
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.store-admin-layout .page-heading > .add-button {
+  flex: 0 0 auto;
+}
+
+.store-admin-layout .page-heading h1 {
+  font-size: clamp(18px, 2vw, 25px);
+  color: #27351f;
+}
+
+.store-admin-layout .page-heading p {
+  max-width: 660px;
+  font-size: 10px;
+}
+
+.store-admin-layout .add-button {
+  min-height: 34px;
+  margin-top: 2px;
+  border-radius: 7px;
+  padding: 8px 13px;
+  font-size: 9px;
+}
+
+.store-admin-layout .management-summary {
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.store-admin-layout .summary-card {
+  min-height: 88px;
+  padding: 13px 15px;
+}
+
+.store-admin-layout .management-toolbar {
+  margin-bottom: 10px;
+  gap: 7px;
+  padding: 9px;
+}
+
+.store-admin-layout .table-shell {
+  scrollbar-color: #b7ce82 #edf4dc;
+}
+
+.store-admin-layout .store-table {
+  min-width: 990px;
+}
+
+.store-admin-layout .store-table th {
+  height: 38px;
+  padding: 9px 10px;
+  background: #dcebb8;
+  color: #465839;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.store-admin-layout .store-table tbody td {
+  min-height: 62px;
+  padding: 10px;
+}
+
+.store-admin-layout .store-table .selection-column {
+  width: 34px;
+  text-align: center;
+}
+
+.store-admin-layout .promo-actions {
+  min-height: 42px;
+}
+
+@media (max-width: 1000px) {
+  .store-admin-layout {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+
+  .store-admin-layout .management-view {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}
+
+@media (min-width: 761px) {
+  .store-admin-layout .page-heading {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .store-admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .store-admin-layout .sidebar {
+    width: 260px;
+    padding: 18px 14px;
+  }
+
+  .store-admin-menu-toggle {
+    display: grid;
+  }
+
+  .store-admin-topbar {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .store-admin-layout .management-view {
+    padding: 12px;
+  }
+
+  .store-admin-layout .page-heading {
+    align-items: stretch;
+  }
+
+  .store-admin-layout .page-heading h1 {
+    font-size: 20px;
+  }
+
+  .store-admin-layout .management-toolbar {
+    align-items: stretch;
+  }
+
+  .store-admin-layout .filter-bar {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .store-admin-layout .management-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .store-admin-layout .summary-card {
+    min-height: 76px;
+  }
+
+  .store-admin-layout .table-filter,
+  .store-admin-layout .table-filter > button {
+    flex: 1 1 145px;
+  }
+
+  .store-admin-layout .admin-profile {
+    display: none;
+  }
+
+}

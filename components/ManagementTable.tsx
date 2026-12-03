@@ -41,8 +41,9 @@ export type ManagementTableConfig<TCustomData = RecordEntry> = {
   selectable?: boolean;
   deleteLabel?: string;
   breadcrumb?: string;
-  summary?: { label: string; value: string; detail: string; icon: string; tone?: "green" | "amber" }[];
+  summary?: { label: string; value: string; detail: string; icon: string; tone?: "green" | "amber"; progress?: number }[];
   filters?: { label: string; field: string; options: string[] }[];
+  additionalFilter?: { label: string; field: string; value: string };
   columns: string[];
   initialRecords: RecordEntry[];
   fields?: (SelectField | InputField)[];
@@ -77,6 +78,7 @@ type ManagementTableProps<TCustomData> = {
     onDeleteRecord?: (record: RecordEntry) => void;
     onDeleteSelected?: (ids: string[]) => Promise<void>;
     onToggleSelectedStatus?: (records: RecordEntry[]) => Promise<void>;
+    canToggleSelectedStatus?: boolean;
     isRecordProtected?: (record: RecordEntry) => boolean;
     isMutating?: boolean;
   };
@@ -115,13 +117,16 @@ export default function ManagementTable<TCustomData = RecordEntry>({
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [openFilters, setOpenFilters] = useState<Record<string, boolean>>({});
+  const [isAdditionalFilterOpen, setIsAdditionalFilterOpen] = useState(false);
+  const [additionalFilterEnabled, setAdditionalFilterEnabled] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
   const [mutationError, setMutationError] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const records = remoteData?.records ?? localRecords;
   const visibleRecords = records.filter((record) =>
     Object.values(record).join(" ").toLocaleLowerCase("id").includes(search.trim().toLocaleLowerCase("id"))
-    && (config.filters ?? []).every(({ field }) => !filters[field] || record[field] === filters[field] || String(record[field] ?? "").startsWith(filters[field])),
+    && (config.filters ?? []).every(({ field }) => !filters[field] || record[field] === filters[field] || String(record[field] ?? "").startsWith(filters[field]))
+    && (!additionalFilterEnabled || !config.additionalFilter || record[config.additionalFilter.field] === config.additionalFilter.value),
   );
   const isSelectableRecord = (record: RecordEntry) =>
     !(remoteData?.isRecordProtected?.(record) ?? false);
@@ -224,7 +229,7 @@ export default function ManagementTable<TCustomData = RecordEntry>({
     <main className={`management-view min-h-full min-w-0 px-3 py-3 md:px-5 ${config.className || ""}`}>
       {config.breadcrumb && <div className="page-breadcrumb mb-3 text-[8px] font-semibold tracking-wider text-[#65714f]">ADMIN PANEL &nbsp;›&nbsp; {config.breadcrumb}</div>}
       <div className="page-heading mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0"><h1 className="text-base leading-snug font-bold text-[#222a21] md:text-lg">{config.title}</h1><p className="mt-1 max-w-4xl text-[10px] leading-relaxed text-[#66705e] md:text-xs">{config.description}</p></div>
+        <div className="min-w-0 flex-1"><h1 className="text-base leading-snug font-bold text-[#222a21] md:text-lg">{config.title}</h1><p className="mt-1 max-w-4xl text-[10px] leading-relaxed text-[#66705e] md:text-xs">{config.description}</p></div>
         <button
           className="add-button inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#ffb91b] px-3 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#eba900] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#496d2e]"
           type="button"
@@ -246,10 +251,10 @@ export default function ManagementTable<TCustomData = RecordEntry>({
           <i className="fa-solid fa-plus" /> {config.addLabel}
         </button>
       </div>
-      {config.summary && <section className="management-summary mb-3 grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="Ringkasan">{config.summary.map((metric) => <article className={`summary-card flex min-h-[70px] items-center justify-between gap-2 rounded-lg border border-[#dce8c5] bg-white p-3 shadow-sm ${metric.tone === "amber" ? "border-amber-200 bg-amber-50" : ""}`} key={metric.label}><div className="flex min-w-0 flex-col"><span className="text-[9px] text-[#66705e]">{metric.label}</span><strong className="text-base font-bold text-[#222a21]">{metric.value}</strong><small className="text-[8px] text-[#66705e]">{metric.detail}</small></div><i className={`fa-solid ${metric.icon} text-base text-[#496d2e]`} aria-hidden="true" /></article>)}</section>}
+      {config.summary && <section className="management-summary mb-3 grid grid-cols-2 gap-2 md:grid-cols-3" aria-label="Ringkasan">{config.summary.map((metric) => <article className={`summary-card flex min-h-[86px] items-center justify-between gap-3 rounded-xl border border-[#e7ecd9] bg-white p-3 shadow-[0_2px_8px_rgba(47,67,30,0.04)] ${metric.tone === "amber" ? "border-[#e7ecd9] bg-white" : ""}`} key={metric.label}><div className="flex min-w-0 flex-col"><span className="text-[9px] font-medium tracking-wide text-[#66705e]">{metric.label}</span><strong className="text-xl font-bold leading-tight text-[#222a21]">{metric.value}</strong><small className="text-[8px] text-[#66705e]">{metric.detail}</small>{metric.progress !== undefined && <div className="mt-1 flex items-center gap-1.5"><span className="h-1 w-20 overflow-hidden rounded-full bg-[#e7ecd9]"><span className="block h-full rounded-full bg-[#7d9d43]" style={{ width: `${Math.min(100, Math.max(0, metric.progress))}%` }} /></span><small className="text-[7px] text-[#66705e]">{Math.round(metric.progress)}%</small></div>}</div><span className={`summary-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg ${metric.tone === "amber" ? "bg-[#fff0c7] text-[#d99a00]" : "bg-[#e7f0d0] text-[#496d2e]"}`}><i className={`fa-solid ${metric.icon} text-sm`} aria-hidden="true" /></span></article>)}</section>}
       {mutationError && <p className="mb-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">{mutationError}</p>}
-      <div className="management-toolbar mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-white p-2 shadow-sm">
-        <label className="filter-bar flex min-h-8 min-w-[140px] flex-1 items-center gap-2 rounded-full border border-[#dce8c5] bg-[#fbfcf7] px-3 text-[#61744b]"><i className="fa-solid fa-magnifying-glass text-[10px]" /><input className="w-full min-w-0 bg-transparent text-[10px] text-[#37412e] outline-none placeholder:text-[#8a9082]" type="search" placeholder={config.searchPlaceholder} aria-label={config.searchLabel} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <div className="management-toolbar mb-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e7ecd9] bg-white p-2 shadow-[0_2px_8px_rgba(47,67,30,0.04)]">
+        <label className="filter-bar flex h-9 min-w-[170px] flex-[1.4] items-center gap-2 rounded-lg border border-[#e2e6dd] bg-white px-3 text-[#61744b]"><i className="fa-solid fa-magnifying-glass text-[10px]" /><input className="w-full min-w-0 bg-transparent text-[10px] text-[#37412e] outline-none placeholder:text-[#8a9082]" type="search" placeholder={config.searchPlaceholder} aria-label={config.searchLabel} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
         {config.filters?.map((filter) => {
           const selectedValue = filters[filter.field];
           const selectedLabel = selectedValue || filter.label;
@@ -259,7 +264,7 @@ export default function ManagementTable<TCustomData = RecordEntry>({
               <span className="sr-only">{filter.label}</span>
               <button
                 type="button"
-                className="flex h-[42px] min-w-[170px] max-w-full items-center justify-between gap-3 rounded-xl border border-[#d1e0b3] bg-[#f4f8eb] px-4 pr-9 text-left text-[10px] font-medium text-[#344625] shadow-[0_3px_10px_rgba(73,109,46,0.10)] transition-all duration-200 hover:border-[#8cb05f] focus:border-[#6d8f41] focus:outline-none focus:ring-2 focus:ring-[#dfecc4]"
+                className="flex h-9 min-w-[130px] max-w-full items-center justify-between gap-3 rounded-lg border border-[#e2e6dd] bg-white px-3 text-left text-[10px] font-medium text-[#344625] transition-colors hover:border-[#8cb05f] focus:border-[#6d8f41] focus:outline-none focus:ring-2 focus:ring-[#dfecc4]"
                 onClick={() => setOpenFilters((current) => ({ ...current, [filter.field]: !current[filter.field] }))}
               >
                 <span className="truncate">{selectedLabel}</span>
@@ -298,9 +303,30 @@ export default function ManagementTable<TCustomData = RecordEntry>({
             </div>
           );
         })}
-        {config.selectable && <button className="table-filter-action grid h-8 w-8 place-items-center rounded-md border border-[#dce8c5] bg-white text-[#526344] hover:bg-[#edf5d7]" type="button" onClick={() => { setSearch(""); setFilters({}); }}><i className="fa-solid fa-rotate-right" aria-hidden="true" /><span className="sr-only">Reset filter</span></button>}
+        {config.additionalFilter && <div className="relative">
+          <button
+            className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-medium transition-colors ${additionalFilterEnabled ? "border-[#9dbb68] bg-[#edf5d7] text-[#315e20]" : "border-[#e2e6dd] bg-white text-[#344625] hover:bg-[#f7f9f2]"}`}
+            type="button"
+            aria-expanded={isAdditionalFilterOpen}
+            onClick={() => setIsAdditionalFilterOpen((open) => !open)}
+          >
+            <i className="fa-solid fa-filter" aria-hidden="true" /> Filter Tambahan
+          </button>
+          {isAdditionalFilterOpen && <div className="absolute right-0 z-20 mt-2 w-52 rounded-lg border border-[#e2e6dd] bg-white p-3 shadow-lg">
+            <label className="flex cursor-pointer items-center gap-2 text-[10px] text-[#344625]">
+              <input
+                type="checkbox"
+                className="accent-[#496d2e]"
+                checked={additionalFilterEnabled}
+                onChange={(event) => setAdditionalFilterEnabled(event.target.checked)}
+              />
+              {config.additionalFilter.label}
+            </label>
+          </div>}
+        </div>}
+        {config.selectable && <button className="table-filter-action grid h-9 w-9 place-items-center rounded-lg border border-[#e2e6dd] bg-white text-[#526344] hover:bg-[#edf5d7]" type="button" onClick={() => { setSearch(""); setFilters({}); setAdditionalFilterEnabled(false); }} aria-label="Atur ulang filter"><i className="fa-solid fa-rotate-right" aria-hidden="true" /><span className="sr-only">Reset filter</span></button>}
       </div>
-      <div className="table-shell overflow-x-auto rounded-lg border border-[#dce8c5] bg-white shadow-sm">
+      <div className="table-shell overflow-x-auto rounded-xl border border-[#e7ecd9] bg-white shadow-[0_2px_8px_rgba(47,67,30,0.04)]">
         <table className={`data-table w-full border-collapse text-left text-[9px] md:text-[10px] [&_tbody_td]:px-2 [&_tbody_td]:py-2 [&_tbody_td]:align-middle [&_tbody_td]:text-[#394432] [&_tbody_tr:last-child]:border-b-0 ${config.tableClass}`}>
           <thead className="bg-[#f2f7e5] text-[#4b6734]"><tr>{config.selectable && <th className="selection-column px-2 py-2"><input type="checkbox" className="accent-[#496d2e]" aria-label="Pilih semua data yang dapat dikelola" checked={selectableVisibleRecords.length > 0 && selectableVisibleRecords.every((record) => selectedIds.has(record.id))} onChange={(event) => setSelectedIds((current) => { const next = new Set(current); selectableVisibleRecords.forEach((record) => event.target.checked ? next.add(record.id) : next.delete(record.id)); return next; })} /></th>}{config.columns.map((column: string) => <th className="whitespace-nowrap px-2 py-2 font-semibold" key={column}>{column}</th>)}</tr></thead>
           <tbody>
@@ -343,7 +369,7 @@ export default function ManagementTable<TCustomData = RecordEntry>({
           </tbody>
         </table>
       </div>
-      {config.selectable && <div className="promo-actions mt-2 flex flex-wrap items-center gap-2"><span className="selected-promo-count mr-auto text-[9px] text-[#66705e]" aria-live="polite">Terpilih: <strong className="text-[#222a21]">{selectableSelectedRecords.length}</strong></span><button className="delete-promos-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-red-200 bg-white px-3 text-[9px] font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating} onClick={deleteSelected}><i className="fa-solid fa-trash-can" /> {config.deleteLabel || "Hapus Promo"}</button><button className="bulk-action-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#dce8c5] bg-white px-3 text-[9px] font-semibold text-[#496d2e] hover:bg-[#edf5d7] disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating} onClick={toggleSelectedStatus}><i className="fa-regular fa-circle-pause" /> Nonaktifkan Sementara</button></div>}
+      {config.selectable && <div className="promo-actions mt-2 flex flex-wrap items-center gap-2 rounded-b-xl bg-[#dcebb8] px-3 py-2"><span className="selected-promo-count mr-auto text-[9px] text-[#66705e]" aria-live="polite">Terpilih: <strong className="text-[#222a21]">{selectableSelectedRecords.length}</strong></span><button className="delete-promos-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-red-200 bg-[#fff8f8] px-3 text-[9px] font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating} onClick={deleteSelected}><i className="fa-solid fa-trash-can" /> {config.deleteLabel || "Hapus Promo"}</button><button className="bulk-action-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#dce8c5] bg-white px-3 text-[9px] font-semibold text-[#496d2e] hover:bg-[#edf5d7] disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating || remoteData?.canToggleSelectedStatus === false} onClick={toggleSelectedStatus}><i className="fa-regular fa-circle-pause" /> Nonaktifkan Sementara</button></div>}
       {config.customAddModal ? (
         config.customAddModal({
           isOpen: isCustomModalOpen,

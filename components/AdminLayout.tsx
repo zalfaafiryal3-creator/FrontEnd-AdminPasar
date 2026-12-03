@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDemoAuth, type UserRole } from "../auth/DemoAuthContext";
+import { type UserRole } from "../auth/DemoAuthContext";
 import { useAuth } from "../lib/user-auth";
 import Image from "next/image";
 
@@ -21,9 +21,10 @@ type AdminLayoutProps = {
   activePage?: string;
   label: string;
   children: ReactNode;
+  variant?: "default" | "store-management";
 };
 
-export default function AdminLayout({ activePage, label, children }: AdminLayoutProps) {
+export default function AdminLayout({ activePage, label, children, variant = "default" }: AdminLayoutProps) {
   const router = useRouter();
   const { currentUser, logout } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -32,6 +33,12 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
     document.title = `${label.replace(/^Admin /, "")} - Pasar Oro-Oro Dowo`;
   }, [label]);
 
+  useEffect(() => {
+    if (variant === "store-management" && window.matchMedia("(max-width: 760px)").matches) {
+      setSidebarCollapsed(true);
+    }
+  }, [variant]);
+
   async function handleLogout() {
     await logout();
     router.replace("/login");
@@ -39,10 +46,13 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
   return (
     <div
-      className={`app-container grid min-h-screen w-full grid-cols-1 text-[#222a21] bg-[#e9f2d2]
+      className={`app-container ${variant === "store-management" ? "store-admin-layout" : ""}
+        grid min-h-screen w-full grid-cols-1 bg-[#e9f2d2] text-[#222a21]
         ${sidebarCollapsed
           ? "md:grid-cols-[72px_minmax(0,1fr)]"
-          : "md:grid-cols-[260px_minmax(0,1fr)]"
+          : variant === "store-management"
+            ? "md:grid-cols-[210px_minmax(0,1fr)]"
+            : "md:grid-cols-[260px_minmax(0,1fr)]"
         } max-[760px]:grid-cols-1`}
     >
       {/* ── SIDEBAR ─────────────────────────────────────── */}
@@ -62,7 +72,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
             ${sidebarCollapsed ? "flex-col gap-1 justify-center" : ""}`}
         >
           <div className="logo-roof-icon h-10 w-10 shrink-0 overflow-hidden">
-            <Image src="/assets/logo-pasar.png" alt="Pasar Oro-Oro Dowo" width={40} height={40} className="h-full w-full object-contain object-center" />
+            <Image src="/assets/logo-pasar.png" alt="Pasar Oro-Oro Dowo" width={40} height={40} className="h-auto max-h-full w-full object-contain object-center" />
 
           </div>
           <div
@@ -112,14 +122,16 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
       <div className="main-content flex min-h-0 min-w-0 flex-col overflow-y-auto bg-[#e9f2d2]">
         {/* Topbar */}
         <header
-          className="topbar sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between
+          className={`topbar sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between
             gap-4 border-b border-[#496d2e]/15 bg-[#f8faef] px-6
-            max-[760px]:px-4 max-[520px]:gap-2 max-[520px]:px-3"
+            max-[760px]:px-4 max-[520px]:gap-2 max-[520px]:px-3
+            ${variant === "store-management" ? "store-admin-topbar" : ""}`}
         >
           <div className="topbar-left flex min-w-0 flex-1 items-center gap-3">
             <button
-              className="menu-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl
-                bg-white/70 text-[#222a21] hover:bg-white transition-colors"
+              className={`menu-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl
+                bg-white/70 text-[#222a21] hover:bg-white transition-colors
+                ${variant === "store-management" ? "store-admin-menu-toggle" : ""}`}
               type="button"
               aria-label="Toggle Menu"
               aria-expanded={!sidebarCollapsed}
@@ -128,7 +140,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
               <i className="fa-solid fa-bars text-base" />
             </button>
 
-            <label
+            {variant !== "store-management" && <label
               className="search-input-wrapper flex h-10 w-full max-w-[340px] min-w-0
                 items-center gap-2.5 rounded-full bg-white px-4 text-[#65714f]
                 border border-[#496d2e]/10 focus-within:border-[#496d2e]/40
@@ -142,7 +154,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
                 placeholder="Cari toko, produk, atau pedagang..."
                 aria-label="Cari"
               />
-            </label>
+            </label>}
           </div>
 
           <div className="topbar-right flex shrink-0 items-center gap-3 max-[520px]:gap-2">
@@ -176,7 +188,17 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
             </div>
 
             {/* Logout */}
-            <button
+            {variant === "store-management" ? (
+              <button
+                className="logout-button grid h-9 w-9 place-items-center rounded-full text-[#496d2e] transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#496d2e]"
+                type="button"
+                onClick={handleLogout}
+                aria-label="Keluar"
+                title="Keluar"
+              >
+                <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+              </button>
+            ) : <button
               className="logout-button inline-flex min-h-9 items-center justify-center gap-2
                 rounded-xl border border-[#496d2e]/20 bg-white px-4 py-2
                 text-sm font-semibold text-[#496d2e]
@@ -189,7 +211,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
             >
               <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
               <span className="max-[520px]:hidden">Keluar</span>
-            </button>
+            </button>}
           </div>
         </header>
 

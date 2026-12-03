@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import AdminLayout from "../../../../components/AdminLayout";
 import ManagementTable, { type ManagementTableConfig } from "../../../../components/ManagementTable";
 import { ApiError } from "../../../../lib/api";
+import { getUsers } from "../../../../lib/admin-api";
 import { useAuth } from "../../../../lib/user-auth";
 import {
   createStore,
@@ -21,6 +23,127 @@ import {
 import TambahTokoBaru, { type TokoData } from "./TambahTokoBaru";
 
 type Notice = { type: "success" | "error"; message: string };
+
+function StoreActions({
+  storeName,
+  disabled,
+  onView,
+  onEdit,
+  onDelete,
+}: {
+  storeName: string;
+  disabled: boolean;
+  onView?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className="relative flex items-center justify-end gap-1">
+      <button
+        className="grid h-8 w-8 place-items-center rounded-lg text-[#536344] transition-colors hover:bg-[#edf5d7] disabled:opacity-40"
+        type="button"
+        disabled={disabled || !onView}
+        aria-label={`Lihat detail ${storeName}`}
+        title="Lihat detail"
+        onClick={(event) => {
+          event.stopPropagation();
+          onView?.();
+        }}
+      >
+        <i className="fa-regular fa-eye" />
+      </button>
+      <button
+        className="grid h-8 w-8 place-items-center rounded-lg text-[#536344] transition-colors hover:bg-[#edf5d7] disabled:opacity-40"
+        type="button"
+        disabled={disabled || !onEdit}
+        aria-label={`Edit ${storeName}`}
+        title="Edit toko"
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit?.();
+        }}
+      >
+        <i className="fa-solid fa-pen" />
+      </button>
+      <button
+        className="grid h-8 w-7 place-items-center rounded-lg text-[#536344] transition-colors hover:bg-[#edf5d7]"
+        type="button"
+        aria-label={`Aksi lainnya untuk ${storeName}`}
+        aria-expanded={menuOpen}
+        title="Aksi lainnya"
+        onClick={(event) => {
+          event.stopPropagation();
+          setMenuOpen((open) => !open);
+        }}
+      >
+        <i className="fa-solid fa-ellipsis-vertical" />
+      </button>
+      {menuOpen && <div className="absolute right-0 top-full z-10 mt-1 min-w-32 rounded-lg border border-[#e7ecd9] bg-white p-1 shadow-lg">
+        <button
+          className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[10px] text-red-700 hover:bg-red-50 disabled:opacity-40"
+          type="button"
+          disabled={disabled || !onDelete}
+          onClick={(event) => {
+            event.stopPropagation();
+            setMenuOpen(false);
+            onDelete?.();
+          }}
+        >
+          <i className="fa-solid fa-trash-can" aria-hidden="true" /> Hapus toko
+        </button>
+      </div>}
+    </div>
+  );
+}
+
+function StoreDetailsDialog({ store, onClose }: { store: Store; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="store-detail-title"
+      >
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7b8d61]">Detail Toko</p>
+            <h2 id="store-detail-title" className="mt-1 text-lg font-bold text-[#27351f]">{store.name}</h2>
+          </div>
+          <button className="grid h-8 w-8 place-items-center rounded-lg text-[#536344] hover:bg-[#edf5d7]" type="button" aria-label="Tutup detail toko" onClick={onClose}>
+            <i className="fa-solid fa-xmark" />
+          </button>
+        </div>
+        <dl className="grid gap-3 text-xs sm:grid-cols-2">
+          {[
+            ["Pemilik", store.owner],
+            ["Kategori", store.category],
+            ["Zona / Blok", store.zone],
+            ["Status", store.status.replace(/_/g, " ")],
+            ["Telepon", store.phone || "—"],
+            ["Email", store.email || "—"],
+            ["Jam Operasional", store.operatingHours || "—"],
+            ["Tahun Berdiri", store.establishedYear?.toString() || "—"],
+          ].map(([label, value]) => (
+            <div className="rounded-lg bg-[#f7f9f2] p-3" key={label}>
+              <dt className="text-[10px] text-[#78816f]">{label}</dt>
+              <dd className="mt-1 font-semibold text-[#303a2b]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {store.description && <p className="mt-4 rounded-lg bg-[#f7f9f2] p-3 text-xs leading-relaxed text-[#536344]">{store.description}</p>}
+        <div className="mt-4 flex items-center justify-between border-t border-[#edf0e7] pt-4 text-[10px] text-[#6b7561]">
+          <span>{store.reviewCount} ulasan</span>
+          <span>{store.productCount} produk</span>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -83,10 +206,6 @@ function toFormData(store: Store): TokoData {
   };
 }
 
-function isProtectedStore(_store: Store): boolean {
-  return false;
-}
-
 const defaultCategories: StoreCategory[] = [
   { id: 1, name: "Makanan", storeCount: 5 },
   { id: 2, name: "Sayur & Buah", storeCount: 5 },
@@ -99,7 +218,7 @@ const defaultCategories: StoreCategory[] = [
 export default function KelolaToko() {
   const { currentUser } = useAuth();
   const canEditStatus = currentUser?.role === "admin";
-  const canManageStore = useCallback((_store: Store) => (
+  const canManageStore = useCallback(() => (
     currentUser?.role === "admin" || currentUser?.role === "seller"
   ), [currentUser]);
   const [stores, setStores] = useState<Store[]>(() => {
@@ -117,9 +236,13 @@ export default function KelolaToko() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+  const [sellerCount, setSellerCount] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const [editingStore, setEditingStore] = useState<Store | null>(null);
+  const [viewingStore, setViewingStore] = useState<Store | null>(null);
 
   const loadStores = useCallback(async () => {
     setIsLoading(true);
@@ -153,6 +276,17 @@ export default function KelolaToko() {
       .then(setCategories)
       .catch((error: unknown) => setCategoryError(getErrorMessage(error)));
   }, [loadStores]);
+
+  useEffect(() => {
+    if (currentUser?.role !== "admin") return;
+    getUsers()
+      .then((users) => {
+        setUserCount(users.length);
+        setSellerCount(users.filter((user) => user.role === "seller").length);
+        setUsersError(null);
+      })
+      .catch((error: unknown) => setUsersError(getErrorMessage(error)));
+  }, [currentUser?.role]);
 
   const saveNewStore = useCallback(async (data: TokoData) => {
     setIsMutating(true);
@@ -210,23 +344,34 @@ export default function KelolaToko() {
     }
   }, [stores]);
 
+  const openStoreDetails = useCallback(async (recordId: string) => {
+    const store = stores.find((item) => String(item.id) === recordId);
+    if (!store) return;
+
+    try {
+      setViewingStore(await getManagedStore(store.id));
+    } catch (error) {
+      setNotice({ type: "error", message: getErrorMessage(error) });
+    }
+  }, [stores]);
+
+  const storeForRecord = useCallback((recordId: string) => (
+    stores.find((store) => String(store.id) === recordId)
+  ), [stores]);
+
   const removeStore = useCallback(async (store: Store) => {
     if (!window.confirm(`Hapus toko "${store.name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
 
     setIsMutating(true);
     setNotice(null);
     try {
-      try {
-        await deleteStore(store.id);
-      } catch {
-        // Fallback jika API backend belum terhubung/gagal foreign key, tetap hapus dari local data
-      }
+      await deleteStore(store.id);
       const updatedStores = stores.filter((item) => item.id !== store.id);
       setStores(updatedStores);
       try {
         localStorage.setItem("pasar-admin-stores-cache", JSON.stringify(updatedStores));
       } catch {}
-      await loadStores().catch(() => {});
+      await loadStores();
       setNotice({ type: "success", message: `Toko "${store.name}" berhasil dihapus.` });
     } catch (error) {
       setNotice({ type: "error", message: getErrorMessage(error) });
@@ -235,9 +380,51 @@ export default function KelolaToko() {
     }
   }, [loadStores, stores]);
 
-  const storeForRecord = useCallback((recordId: string) => (
-    stores.find((store) => String(store.id) === recordId)
-  ), [stores]);
+  const removeSelectedStores = useCallback(async (recordIds: string[]) => {
+    const selectedStores = recordIds.map(storeForRecord);
+    const validStores = selectedStores.filter((store): store is Store => store !== undefined);
+    if (validStores.length !== recordIds.length) {
+      throw new Error("Sebagian toko yang dipilih tidak lagi tersedia. Muat ulang daftar toko.");
+    }
+
+    setIsMutating(true);
+    try {
+      const results = await Promise.allSettled(
+        validStores.map((store) => deleteStore(store.id)),
+      );
+      await loadStores();
+      const failedCount = results.filter((result) => result.status === "rejected").length;
+      if (failedCount > 0) {
+        throw new Error(`${failedCount} dari ${validStores.length} toko gagal dihapus.`);
+      }
+      setNotice({ type: "success", message: `${validStores.length} toko berhasil dihapus.` });
+    } finally {
+      setIsMutating(false);
+    }
+  }, [loadStores, storeForRecord]);
+
+  const deactivateSelectedStores = useCallback(async (recordIds: string[]) => {
+    const selectedStores = recordIds.map(storeForRecord);
+    const validStores = selectedStores.filter((store): store is Store => store !== undefined);
+    if (validStores.length !== recordIds.length) {
+      throw new Error("Sebagian toko yang dipilih tidak lagi tersedia. Muat ulang daftar toko.");
+    }
+
+    setIsMutating(true);
+    try {
+      const results = await Promise.allSettled(
+        validStores.map((store) => updateStore(store.id, { status: "tutup" })),
+      );
+      await loadStores();
+      const failedCount = results.filter((result) => result.status === "rejected").length;
+      if (failedCount > 0) {
+        throw new Error(`${failedCount} dari ${validStores.length} toko gagal dinonaktifkan.`);
+      }
+      setNotice({ type: "success", message: `${validStores.length} toko dinonaktifkan sementara.` });
+    } finally {
+      setIsMutating(false);
+    }
+  }, [loadStores, storeForRecord]);
 
   const records = useMemo(() => stores.map((store) => ({
     id: String(store.id),
@@ -264,6 +451,9 @@ export default function KelolaToko() {
     const categoryNames = [...new Set(records.map((record) => record.category))].sort();
     const statuses = [...new Set(records.map((record) => record.status))].sort();
     const zones = [...new Set(records.map((record) => record.zone).filter((zone) => zone !== "—"))].sort();
+    const activeCount = records.filter((record) => record.status.startsWith("Aktif")).length;
+    const foodCount = records.filter((record) => /makanan|kuliner/i.test(record.category)).length;
+    const foodPercentage = stores.length ? foodCount / stores.length * 100 : 0;
 
     return {
       className: "store-management",
@@ -272,20 +462,34 @@ export default function KelolaToko() {
       description: "Manajemen operasional, sertifikasi digital, dan kurasi direktori pedagang Pasar Oro-Oro Dowo Malang.",
       breadcrumb: "KELOLA TOKO",
       addLabel: "Tambah Toko Baru",
-      searchPlaceholder: "Cari nama toko, pemilik, atau blok...",
+      searchPlaceholder: "Cari nama toko, pemilik...",
       searchLabel: "Cari toko",
       storageKey: "pasar-admin-stores",
+      selectable: true,
+      deleteLabel: "Toko",
+      additionalFilter: {
+        label: "Hanya toko aktif",
+        field: "status",
+        value: "Aktif / Terverifikasi",
+      },
       summary: [
-        { label: "TOKO DITAMPILKAN", value: String(stores.length), detail: "Data dari backend MySQL", icon: "fa-store", tone: "green" },
-        { label: "KATEGORI", value: String(categoryNames.length), detail: "Kategori pada daftar toko", icon: "fa-utensils", tone: "amber" },
-        { label: "KIOS AKTIF", value: String(records.filter((r) => r.status.includes("Aktif") || r.status.includes("Buka") || r.status.includes("Terverifikasi")).length), detail: "Lapak operasional", icon: "fa-circle-check", tone: "green" },
+        { label: "TOTAL TOKO", value: String(stores.length), detail: `${activeCount} Aktif`, icon: "fa-store", tone: "green" },
+        { label: "MAKANAN & KULINER", value: String(foodCount), detail: "Unit Kios", icon: "fa-utensils", tone: "amber", progress: foodPercentage },
+        {
+          label: "TOTAL PENGGUNA",
+          value: userCount === null ? "—" : String(userCount),
+          detail: sellerCount === null ? (usersError ? "Data gagal dimuat" : "Data pengguna") : `${sellerCount} Penjual`,
+          icon: "fa-users",
+          tone: "green",
+          ...(userCount !== null ? { progress: sellerCount === null ? 0 : sellerCount / Math.max(userCount, 1) * 100 } : {}),
+        },
       ],
       filters: [
         { label: "Semua Kategori", field: "category", options: categoryNames },
         { label: "Semua Status", field: "status", options: statuses },
         { label: "Semua Zona (Blok)", field: "zone", options: zones },
       ],
-      columns: ["INFORMASI TOKO", "PEMILIK & KONTAK", "KATEGORI", "ULASAN & PRODUK", "STATUS TOKO", "AKSI"],
+      columns: ["INFORMASI TOKO", "PEMILIK & KONTAK", "KATEGORI", "RATING & TRANSAKSI", "STATUS TOKO", "AKSI"],
       initialRecords: [],
       customAddModal: ({ isOpen, onClose, onSave }) => (
         <TambahTokoBaru
@@ -299,18 +503,21 @@ export default function KelolaToko() {
       ),
       renderRecord: (record, actions) => {
         const store = storeForRecord(record.id);
-        const canManage = Boolean(store && canManageStore(store));
+        const canManage = Boolean(store && canManageStore());
         const actionsDisabled = !canManage || isMutating;
 
         return (
           <>
           <td>
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="grid h-10 w-10 shrink-0 overflow-hidden place-items-center rounded-xl bg-[#f8e49f] text-[#4b6515]">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid h-10 w-10 shrink-0 overflow-hidden place-items-center rounded-lg bg-[#f0f3e8] text-[#4b6515]">
                 {record.logoImage || record.bannerImage ? (
-                  <img
+                  <Image
                     src={record.logoImage || record.bannerImage || ""}
                     alt={record.store}
+                    width={40}
+                    height={40}
+                    unoptimized
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -318,53 +525,31 @@ export default function KelolaToko() {
                 )}
               </span>
               <span className="min-w-0">
-                <strong className="block text-xs leading-snug text-[#594045]">{record.store}</strong>
-                <small className="mt-0.5 block break-words text-[10px] leading-snug text-[#74666a]">{record.handle} • {record.zone}</small>
+                <strong className="block text-[11px] leading-snug text-[#27351f]">{record.store}</strong>
+                <small className="mt-0.5 block text-[9px] leading-snug text-[#78816f]">{record.handle}</small>
+                <small className="mt-0.5 block break-words text-[8px] leading-snug text-[#78816f]">{record.zone}</small>
               </span>
             </div>
           </td>
-          <td><div className="flex min-w-0 flex-col gap-1 break-words text-[10px] text-[#594045]"><strong className="text-[11px]">{record.owner}</strong><span>{record.phone}</span><span>{record.email}</span></div></td>
-          <td><span className="inline-flex max-w-full rounded-lg bg-[#d9eaae] px-2.5 py-1 text-[10px] font-semibold text-[#315e20]">{record.category}</span></td>
-          <td><span className="whitespace-nowrap text-[13px] font-bold text-amber-600">{record.rating === "—" ? "★ —" : `★ ${record.rating}`}</span><small className="mt-1 block text-[9px] text-[#74666a]">{record.reviewCount} • {record.transactions}</small></td>
-          <td><span className={`inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1 text-[9px] font-semibold leading-snug ${String(record.status ?? "").includes("Terverifikasi") ? "bg-[#d9eaae] text-[#315e20]" : "bg-amber-300 text-[#594045]"}`}><i className="fa-solid fa-circle-check" /> {record.status || "—"}</span></td>
-          <td>
-            <div className="flex items-center justify-end gap-1">
-              <button
-                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[#4b6515] transition-colors hover:bg-[#edf5d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b6515] disabled:cursor-not-allowed disabled:opacity-40"
-                type="button"
-                disabled={actionsDisabled || !actions?.onEdit}
-                aria-label={`Edit ${record.store}`}
-                title="Edit toko"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  actions?.onEdit?.();
-                }}
-              >
-                <i className="fa-solid fa-pen text-sm text-[#4b6515]" />
-              </button>
-              <button
-                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-                type="button"
-                disabled={actionsDisabled || !actions?.onDelete}
-                aria-label={`Hapus ${record.store}`}
-                title="Hapus toko"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  actions?.onDelete?.();
-                }}
-              >
-                <i className="fa-solid fa-trash-can text-sm text-red-700" />
-              </button>
-            </div>
-          </td>
+          <td><div className="flex min-w-0 flex-col gap-1.5 break-words text-[9px] text-[#596451]"><strong className="text-[10px] text-[#303a2b]">{record.owner}</strong><span className="flex items-center gap-1.5"><i className="fa-solid fa-phone text-[8px] text-[#89927d]" />{record.phone}</span>{record.email !== "—" && <span className="flex items-center gap-1.5"><i className="fa-regular fa-envelope text-[8px] text-[#89927d]" />{record.email}</span>}</div></td>
+          <td><span className="inline-flex max-w-full rounded-full bg-[#e6f0d7] px-2.5 py-1 text-[9px] font-semibold text-[#42632e]">{record.category}</span></td>
+          <td><span className="whitespace-nowrap text-[11px] font-semibold text-[#303a2b]"><span className="mr-1 text-amber-500">★</span>{record.rating}</span><small className="mt-1 block text-[8px] text-[#78816f]">{record.reviewCount}<br />{record.transactions}</small></td>
+          <td><span className={`inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1 text-[8px] font-semibold leading-snug ${String(record.status ?? "").includes("Aktif") ? "bg-[#e1f3e5] text-[#267442]" : "bg-[#fff0c7] text-[#8a6518]"}`}><i className={`fa-solid ${String(record.status ?? "").includes("Aktif") ? "fa-circle-check" : "fa-circle-exclamation"}`} /> {record.status || "—"}</span></td>
+          <td><StoreActions
+            storeName={record.store}
+            disabled={actionsDisabled}
+            onView={() => { void openStoreDetails(record.id); }}
+            onEdit={actions?.onEdit}
+            onDelete={actions?.onDelete}
+          /></td>
           </>
         );
       },
     };
-  }, [canEditStatus, canManageStore, categories, isMutating, records, storeForRecord, stores.length]);
+  }, [canEditStatus, canManageStore, categories, isMutating, openStoreDetails, records, sellerCount, storeForRecord, stores.length, userCount, usersError]);
 
   return (
-    <AdminLayout activePage="stores" label="Admin Kelola Toko">
+    <AdminLayout activePage="stores" label="Admin Kelola Toko" variant="store-management">
       {notice && (
         <div
           className={`mx-3 mt-3 rounded-lg border px-3 py-2 text-sm md:mx-5 ${notice.type === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}
@@ -376,6 +561,11 @@ export default function KelolaToko() {
       {categoryError && (
         <div className="mx-3 mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-5" role="alert">
           Kategori Backend gagal dimuat: {categoryError}
+        </div>
+      )}
+      {usersError && (
+        <div className="mx-3 mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 md:mx-5" role="alert">
+          Data pengguna gagal dimuat: {usersError}
         </div>
       )}
       <ManagementTable
@@ -392,6 +582,11 @@ export default function KelolaToko() {
             const store = storeForRecord(record.id);
             if (store) void removeStore(store);
           },
+          onDeleteSelected: removeSelectedStores,
+          onToggleSelectedStatus: canEditStatus
+            ? (selectedRecords) => deactivateSelectedStores(selectedRecords.map((record) => record.id))
+            : undefined,
+          canToggleSelectedStatus: canEditStatus,
           isRecordProtected: () => false,
           isMutating,
         }}
@@ -409,6 +604,7 @@ export default function KelolaToko() {
           onSave={(data) => saveEditedStore(editingStore, data)}
         />
       )}
+      {viewingStore && <StoreDetailsDialog store={viewingStore} onClose={() => setViewingStore(null)} />}
     </AdminLayout>
   );
 }
