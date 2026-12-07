@@ -69,11 +69,16 @@ async function uploadToCloudinary(
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireStaff(request);
-  if ("response" in auth) return auth.response;
-
   try {
     const formData = await request.formData();
+    const folder = sanitizeFolder(formData.get("folder"));
+    const isPublicReviewUpload = folder === "market-reviews";
+
+    if (!isPublicReviewUpload) {
+      const auth = await requireStaff(request);
+      if ("response" in auth) return auth.response;
+    }
+
     const fileEntry = formData.get("file");
 
     if (!(fileEntry instanceof File)) {
@@ -91,7 +96,6 @@ export async function POST(request: NextRequest) {
       return jsonError("Ukuran file terlalu besar. Maksimal 5MB.", 400);
     }
 
-    const folder = sanitizeFolder(formData.get("folder"));
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
     const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
     const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
