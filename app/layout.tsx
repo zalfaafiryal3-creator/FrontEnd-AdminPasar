@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import AppProviders from "./providers";
 import { JsonLd } from "../components/JsonLd";
 import "../index.css";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -42,18 +49,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="id" className="min-w-[320px] bg-[#EEF5DF]">
       <head>
         <JsonLd data={marketStructuredData} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         />
       </head>
-      <body className="m-0 min-h-screen min-w-[320px] bg-[#EEF5DF] font-['Plus_Jakarta_Sans','Segoe_UI',sans-serif] text-[13px] text-[#181D1A] antialiased">
+      <body className={`${plusJakartaSans.className} m-0 min-h-screen min-w-[320px] bg-[#EEF5DF] text-[13px] text-[#181D1A] antialiased`}>
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

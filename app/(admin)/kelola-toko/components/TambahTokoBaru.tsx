@@ -136,7 +136,7 @@ export default function TambahTokoBaru({
     setErrorMsg("");
     setIsSubmitting(false);
     setUploadingStatus("");
-  }, [canEditStatus, categoryOptions, isOpen, initialData]);
+  }, [canEditStatus, categoryOptions, defaultCategory, isOpen, initialData]);
 
   // Handle Banner Upload
   const handleBannerChange = (e: ChangeEvent<HTMLInputElement>) => {

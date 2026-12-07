@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../../../components/AdminLayout";
 import LightbulbIcon from "../../../../components/LightbulbIcon";
@@ -44,9 +45,12 @@ function ThumbnailAvatar({
 }) {
   if (src) {
     return (
-      <img
+      <Image
         src={src}
         alt={alt}
+        width={32}
+        height={32}
+        unoptimized
         className="h-8 w-8 shrink-0 rounded-lg border border-[#dce7c1] object-cover bg-[#f7fbec]"
       />
     );

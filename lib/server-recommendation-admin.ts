@@ -73,8 +73,12 @@ export type AdminRecommendedStoreDto = {
   categoryName: string;
   storeStatus: string;
   photoUrl: string | null;
+  rating: number;
+  reviewCount: number;
   sortOrder: number;
   isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type AdminRecommendedProductDto = {
@@ -91,6 +95,8 @@ export type AdminRecommendedProductDto = {
   shortDescription: string;
   sortOrder: number;
   isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type RecommendationStoreOption = {
@@ -238,6 +244,7 @@ export async function getAdminRecommendationsPayload() {
     : ((recStoresRes.data ?? []) as RecommendedStoreRow[]).flatMap((item) => {
         const store = catalog.storeById.get(item.storeId);
         if (!store) return [];
+        const metric = catalog.ratingByStore.get(store.id);
         return [
           {
             id: item.id,
@@ -248,8 +255,12 @@ export async function getAdminRecommendationsPayload() {
             categoryName: catalog.categoryById.get(store.categoryId) ?? "Lainnya",
             storeStatus: store.status,
             photoUrl: store.logoUrl || store.bannerUrl || null,
+            rating: metric?.rating ?? 0,
+            reviewCount: metric?.reviewCount ?? 0,
             sortOrder: item.sortOrder,
             isActive: item.isActive,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
           },
         ];
       });
@@ -276,6 +287,8 @@ export async function getAdminRecommendationsPayload() {
             shortDescription: item.shortDescription || product.description,
             sortOrder: item.sortOrder,
             isActive: item.isActive,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
           },
         ];
       });

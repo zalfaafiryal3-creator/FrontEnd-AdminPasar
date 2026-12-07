@@ -1,169 +1,255 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { getManagedStores, type Store } from "../../../../lib/store-api";
-import { initialSellerRecords, readAdminRecords, type AdminSellerRecord } from "../../../../lib/admin-records";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import LightbulbIcon from "../../../../components/LightbulbIcon";
+import {
+  getRecommendationsAdminData,
+  type AdminRecommendationsData,
+} from "../../../../lib/recommendation-api";
 
-function readCachedStores(): Store[] {
-  if (typeof window === "undefined") return [];
-  const raw = window.localStorage.getItem("pasar-admin-stores-cache");
-  if (!raw) return [];
+type RecommendationRankItem = {
+  key: string;
+  title: string;
+  subtitle: string;
+  typeLabel: string;
+  sortOrder: number;
+  isActive: boolean;
+  score: number;
+  photoUrl: string | null;
+  updatedAtMs: number;
+  updatedAtLabel: string;
+};
 
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed as Store[];
-  } catch {
-    return [];
+function parseTimestampMs(value?: string): number {
+  if (!value) return 0;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function formatUpdatedTime(value?: string): string {
+  const ms = parseTimestampMs(value);
+  if (!ms) return "Baru diperbarui";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  })
+    .format(new Date(ms))
+    .replace(".", ":");
+}
+
+function computeRecommendationScore(sortOrder: number, rating?: number): number {
+  if (typeof rating === "number" && rating > 0) {
+    return Math.min(100, Math.round(rating * 20));
   }
+  return Math.max(70, 100 - Math.min(6, Math.max(0, sortOrder - 1)) * 5);
 }
 
 export default function Peringkat() {
-  const [stores, setStores] = useState<Store[]>([]);
-  const [sellers, setSellers] = useState<AdminSellerRecord[]>([]);
+  const [data, setData] = useState<AdminRecommendationsData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [dataError, setDataError] = useState("");
 
-  useEffect(() => {
+  const loadRecommendations = useCallback(async () => {
     try {
-      const localSellers = readAdminRecords("pasar-admin-sellers", initialSellerRecords, "pasar-admin-deleted-sellers");
-      setSellers(localSellers);
-    } catch {}
-
-    getManagedStores()
-      .then((managedStores) => {
-        if (managedStores.length > 0) {
-          setStores(managedStores);
-        } else {
-          setStores(readCachedStores());
-        }
-        setDataError("");
-      })
-      .catch((error: unknown) => {
-        try {
-          const cachedStores = readCachedStores();
-          setStores(cachedStores);
-          if (!cachedStores.length && !sellers.length) {
-            setDataError(error instanceof Error ? error.message : "Peringkat toko gagal dimuat.");
-          }
-        } catch (cacheError) {
-          setDataError(cacheError instanceof Error ? cacheError.message : "Peringkat toko gagal dimuat.");
-        }
-      });
+      const payload = await getRecommendationsAdminData();
+      setData(payload);
+      setDataError("");
+    } catch (error: unknown) {
+      setDataError(
+        error instanceof Error
+          ? error.message
+          : "Daftar rekomendasi terbaru gagal dimuat.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  const rankedItems = useMemo(() => {
-    // If backend stores exist, map them
-    if (stores.length > 0) {
-      return stores
-        .map((store, index) => {
-          const transactions = 200 + (store.reviewCount * 12) + ((index + 1) * 35);
-          const score = store.rating > 0 ? Math.min(100, Math.round(store.rating * 20)) : 80 + ((3 - index) * 5);
-          const handle = `@${store.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-          const block = store.zone || `Blok A-0${index + 1}`;
+  useEffect(() => {
+    void loadRecommendations();
+    const handleFocus = () => {
+      void loadRecommendations();
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [loadRecommendations]);
 
-          return {
-            id: String(store.id),
-            shop: store.name,
-            handle,
-            block,
-            transactions,
-            score,
-          };
-        })
-        .sort((a, b) => b.score - a.score || b.transactions - a.transactions)
-        .slice(0, 3);
-    }
+  const latestItems = useMemo<RecommendationRankItem[]>(() => {
+    if (!data) return [];
 
-    // Default or local sellers
-    const fallbackList = [
-      { id: "rank-1", shop: "Lumpur Kentang", handle: "@lumpurkentang", block: "Blok A-04", transactions: 320, score: 90 },
-      { id: "rank-2", shop: "Klepon-Ku", handle: "@klepon", block: "Blok B-12", transactions: 248, score: 75 },
-      { id: "rank-3", shop: "Bakso Goreng Ayam Bangkit", handle: "@baksogoreng", block: "Blok C-02", transactions: 290, score: 85 },
-    ];
-
-    if (sellers.length > 0) {
-      return sellers.slice(0, 3).map((seller, idx) => {
-        const preset = fallbackList[idx] || { transactions: 210, score: 78 };
+    const storeItems: RecommendationRankItem[] = data.recommendedStores
+      .filter((item) => item.isActive)
+      .map((item) => {
+        const ts = item.updatedAt || item.createdAt;
         return {
-          id: seller.id,
-          shop: seller.shop || preset.shop,
-          handle: `@${seller.shop.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
-          block: seller.block || `Blok ${String.fromCharCode(65 + idx)}-0${idx + 1}`,
-          transactions: preset.transactions,
-          score: preset.score,
+          key: `store-${item.id}`,
+          title: item.storeName,
+          subtitle: `${item.categoryName} • ${item.zone}`,
+          typeLabel: "Toko Rekomendasi",
+          sortOrder: item.sortOrder,
+          isActive: item.isActive,
+          score: computeRecommendationScore(item.sortOrder, item.rating),
+          photoUrl: item.photoUrl,
+          updatedAtMs: parseTimestampMs(ts),
+          updatedAtLabel: formatUpdatedTime(ts),
         };
       });
-    }
 
-    return fallbackList;
-  }, [stores, sellers]);
+    const productItems: RecommendationRankItem[] = [
+      ...data.curatedProducts,
+      ...data.featuredProducts,
+    ]
+      .filter((item) => item.isActive)
+      .map((item) => {
+        const ts = item.updatedAt || item.createdAt;
+        return {
+          key: `product-${item.id}`,
+          title: item.productName,
+          subtitle: `${item.storeName} • ${item.categoryName}`,
+          typeLabel:
+            item.section === "curated" ? "Rekomendasi Pilihan" : "Produk Pilihan",
+          sortOrder: item.sortOrder,
+          isActive: item.isActive,
+          score: computeRecommendationScore(item.sortOrder),
+          photoUrl: item.photoUrl,
+          updatedAtMs: parseTimestampMs(ts),
+          updatedAtLabel: formatUpdatedTime(ts),
+        };
+      });
+
+    return [...storeItems, ...productItems]
+      .sort(
+        (a, b) =>
+          b.updatedAtMs - a.updatedAtMs ||
+          a.sortOrder - b.sortOrder ||
+          a.title.localeCompare(b.title, "id"),
+      )
+      .slice(0, 3);
+  }, [data]);
 
   return (
     <section className="min-w-0 rounded-xl bg-white p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#C2DC80]/50 text-sm text-[#4B6515]">
-            <i className="fa-solid fa-trophy" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#C2DC80]/40 text-[#4B6515]">
+            <LightbulbIcon size={16} />
           </span>
           <div className="min-w-0">
-            <h2 className="m-0 text-sm font-semibold leading-tight text-[#181D1A]">Peringkat Teratas Penjual</h2>
-            <p className="mt-0.5 mb-0 text-xs leading-normal text-[#414941]">Evaluasi performa penjualan dan keaktifan lapak pasar</p>
+            <h2 className="m-0 text-sm font-semibold leading-tight text-[#181D1A]">
+              Peringkat Terupdate Rekomendasi
+            </h2>
+            <p className="mt-0.5 mb-0 text-xs leading-normal text-[#414941]">
+              3 daftar rekomendasi terbaru yang diperbarui di Kelola Rekomendasi
+            </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2DC80]/40 px-3 py-1.5 text-xs font-semibold text-[#181D1A]">
-          Minggu Ini <i className="fa-solid fa-chevron-down text-[10px] text-[#414941]" />
-        </span>
+        <Link
+          href="/kelola-rekomendasi"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2DC80]/40 px-3 py-1.5 text-xs font-semibold text-[#204E2B] transition hover:bg-[#C2DC80]/70"
+        >
+          <span>Kelola Semua</span>
+          <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true" />
+        </Link>
       </div>
 
-      {dataError && <p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-800" role="alert">{dataError}</p>}
+      {dataError && (
+        <p className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-800" role="alert">
+          {dataError}
+        </p>
+      )}
+
       <div className="mt-4 flex flex-col gap-3">
-        {rankedItems.map((item, index) => (
+        {latestItems.map((item, index) => (
           <article
-            className="relative flex flex-col gap-2.5 rounded-xl bg-[#C2DC80]/20 p-3.5 transition-colors hover:bg-[#C2DC80]/30"
-            key={item.id}
+            className="relative flex flex-col gap-2.5 rounded-xl bg-[#F4F8EC] p-3.5 transition-colors hover:bg-[#EAF2DA]"
+            key={item.key}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="relative shrink-0">
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#DFE4DF] text-sm text-[#4B6515]">
-                    <i className="fa-solid fa-store" />
-                  </span>
+                  {item.photoUrl ? (
+                    <Image
+                      src={item.photoUrl}
+                      alt={item.title}
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="h-10 w-10 rounded-full border border-[#DFE4DF] bg-white object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-[#DFE4DF] text-sm text-[#4B6515]">
+                      <i className="fa-solid fa-store" />
+                    </span>
+                  )}
                   <span
                     className={`absolute -bottom-1 -left-1 grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold ${
-                      index === 0 ? "bg-[#204E2B] text-white" : "bg-[#DFE4DF] text-[#181D1A]"
+                      index === 0
+                        ? "bg-[#204E2B] text-white"
+                        : "bg-[#DFE4DF] text-[#181D1A]"
                     }`}
                   >
                     {index + 1}
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <strong className="block truncate text-sm font-semibold leading-snug text-[#181D1A]">{item.shop}</strong>
-                  <span className="block truncate text-xs text-[#414941]">{item.handle} • {item.block}</span>
+                  <strong className="block truncate text-sm font-semibold leading-snug text-[#181D1A]">
+                    {item.title}
+                  </strong>
+                  <span className="block truncate text-xs text-[#414941]">
+                    {item.subtitle}
+                  </span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-5 text-right">
+
+              <div className="flex shrink-0 items-center gap-4 text-right">
                 <div>
-                  <span className="block text-[10px] font-semibold text-[#414941]">Penjualan</span>
-                  <strong className="text-sm font-semibold text-[#181D1A]">{item.transactions}</strong>{" "}
-                  <span className="text-[11px] text-[#414941]">transaksi</span>
+                  <span className="block text-[10px] font-semibold text-[#414941]">
+                    {item.typeLabel}
+                  </span>
+                  <strong className="text-xs font-semibold text-[#181D1A]">
+                    Urutan #{item.sortOrder}
+                  </strong>{" "}
+                  <span className="text-[11px] font-medium text-[#204E2B]">
+                    • {item.updatedAtLabel}
+                  </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-semibold text-[#204E2B]">Skor Kinerja</span>
-                  <strong className="text-sm font-bold text-[#204E2B]">{item.score}%</strong>
+                  <span className="block text-[10px] font-semibold text-[#204E2B]">
+                    Skor
+                  </span>
+                  <strong className="text-sm font-bold text-[#204E2B]">
+                    {item.score}%
+                  </strong>
                 </div>
               </div>
             </div>
 
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
               <div
-                className={`h-full rounded-full transition-all ${index === 1 ? "bg-[#F59E0B]" : "bg-[#FBBF24]"}`}
+                className="h-full rounded-full bg-[#FBBF24] transition-all"
                 style={{ width: `${item.score}%` }}
               />
             </div>
           </article>
         ))}
-        {!rankedItems.length && !dataError && <p className="rounded-lg bg-[#C2DC80]/20 p-4 text-center text-xs text-[#414941]">Belum ada data penjual.</p>}
+
+        {!isLoading && !latestItems.length && !dataError && (
+          <p className="rounded-lg bg-[#F4F8EC] p-4 text-center text-xs text-[#414941]">
+            Belum ada rekomendasi aktif yang ditambahkan di menu Kelola Rekomendasi.
+          </p>
+        )}
+
+        {isLoading && !latestItems.length && (
+          <p className="rounded-lg bg-[#F4F8EC] p-4 text-center text-xs text-[#414941]">
+            Memuat daftar rekomendasi terbaru...
+          </p>
+        )}
       </div>
 
       <Link

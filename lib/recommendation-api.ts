@@ -11,8 +11,12 @@ export type RecommendedStoreItem = {
   categoryName: string;
   storeStatus: string;
   photoUrl: string | null;
+  rating?: number;
+  reviewCount?: number;
   sortOrder: number;
   isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type RecommendedProductItem = {
@@ -29,6 +33,8 @@ export type RecommendedProductItem = {
   shortDescription: string;
   sortOrder: number;
   isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type StorePickerOption = {

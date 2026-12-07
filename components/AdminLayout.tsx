@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type UserRole } from "../auth/DemoAuthContext";
@@ -30,8 +31,9 @@ type AdminLayoutProps = {
 export default function AdminLayout({ activePage, label, children }: AdminLayoutProps) {
   const router = useRouter();
   const { currentUser, logout, updateProfile } = useAuth();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Centered Profile Quick-Edit modal state
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -44,6 +46,32 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
   useEffect(() => {
     document.title = `${label.replace(/^Admin /, "")} - Pasar Oro-Oro Dowo`;
   }, [label]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   function openProfileModal() {
     setProfileName(currentUser?.username ?? "");
@@ -81,43 +109,31 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
   return (
     <div
-      className={`app-container grid min-h-screen w-full grid-cols-1 bg-[#EEF5DF] text-[#181D1A]
-        ${sidebarCollapsed
-          ? "md:grid-cols-[64px_minmax(0,1fr)]"
-          : "md:grid-cols-[216px_minmax(0,1fr)]"
-        } max-[760px]:grid-cols-1`}
+      className="app-container grid min-h-screen w-full grid-cols-1 bg-[#EEF5DF] text-[#181D1A]
+        md:grid-cols-[216px_minmax(0,1fr)]"
     >
-      {/* ── SIDEBAR (~216px) ─────────────────────────────────────── */}
+      {/* ── SIDEBAR (216px) ─────────────────────────────────────── */}
       <aside
-        className={`sidebar sticky top-0 row-span-1 flex h-screen min-w-0 flex-col
-          border-r border-[#4B6515]/10 bg-[#DCEBB8] py-4
-          max-[760px]:fixed max-[760px]:left-0 max-[760px]:top-0 max-[760px]:z-30
-          max-[760px]:h-dvh max-[760px]:w-[216px]
-          max-[760px]:shadow-[12px_0_24px_rgba(43,39,42,0.12)]
-          max-[760px]:transition-transform max-[760px]:duration-300
-          ${sidebarCollapsed ? "items-center px-2 max-[760px]:-translate-x-full" : "px-3"}`}
+        className="sidebar flex min-w-0 flex-col border-b border-[#4B6515]/10 bg-[#DCEBB8] px-3 py-4
+          md:sticky md:top-0 md:row-span-1 md:h-screen md:border-r md:border-b-0"
       >
         {/* Brand */}
-        <div
-          className={`sidebar-brand flex items-center gap-2.5 pb-2
-            ${sidebarCollapsed ? "justify-center" : ""}`}
-        >
+        <div className="sidebar-brand flex items-center gap-2.5 pb-2">
           <div className="logo-roof-icon flex shrink-0 items-center justify-center overflow-hidden">
             {!logoError ? (
-              <img
+              <Image
                 src={JOGLO_LOGO_URL}
                 alt="Pasar Oro-Oro Dowo"
+                width={76}
+                height={30}
+                unoptimized
                 onError={() => setLogoError(true)}
-                className={
-                  sidebarCollapsed
-                    ? "h-5 w-11 object-contain object-center"
-                    : "h-[30px] w-[76px] object-contain object-left"
-                }
+                className="h-[30px] w-[76px] object-contain object-left"
               />
             ) : (
               <svg
                 viewBox="0 0 88 34"
-                className={sidebarCollapsed ? "h-5 w-11" : "h-[30px] w-[76px]"}
+                className="h-[30px] w-[76px]"
                 aria-hidden="true"
               >
                 <path
@@ -132,10 +148,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
               </svg>
             )}
           </div>
-          <div
-            className={`brand-text flex min-w-0 flex-col leading-tight
-              ${sidebarCollapsed ? "hidden" : "items-start"}`}
-          >
+          <div className="brand-text flex min-w-0 flex-col items-start leading-tight">
             <span className="brand-name text-[13px] font-semibold leading-tight text-[#204E2B]">
               Pasar Oro-Oro Dowo
             </span>
@@ -146,20 +159,21 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
         </div>
 
         {/* Nav */}
-        <nav className="sidebar-nav mt-3 grid w-full gap-1" aria-label="Navigasi utama">
+        <nav
+          className="sidebar-nav mt-3 grid w-full gap-1 max-[767px]:grid-cols-2 max-[480px]:grid-cols-1"
+          aria-label="Navigasi utama"
+        >
           {getNavigationForRole(currentUser?.role).map((item) => (
             <Link
               key={item.id}
               href={item.path}
               aria-current={activePage === item.id ? "page" : undefined}
-              title={sidebarCollapsed ? item.label : undefined}
               className={`nav-item flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-2
                 text-[13px] font-medium transition-colors
                 ${activePage === item.id
                   ? "bg-[#FBBF24] font-semibold text-white shadow-xs"
                   : "text-[#414941] hover:bg-[#C2DC80]/60 hover:text-[#181D1A]"
-                }
-                ${sidebarCollapsed ? "justify-center px-0" : ""}`}
+                }`}
             >
               {item.id === "recommendations" ? (
                 <span className="flex w-4 shrink-0 items-center justify-center">
@@ -168,16 +182,15 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
               ) : (
                 <i className={`fa-solid ${item.icon} w-4 shrink-0 text-center text-sm`} />
               )}
-              <span className={sidebarCollapsed ? "hidden" : "truncate"}>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </Link>
           ))}
         </nav>
 
         {/* Status Pasar */}
         <div
-          className={`market-status mt-auto flex items-center gap-2.5 rounded-xl bg-white/70 p-3
-            text-xs text-[#204E2B]
-            ${sidebarCollapsed ? "hidden" : ""}`}
+          className="market-status mt-auto hidden items-center gap-2.5 rounded-xl bg-white/70 p-3
+            text-xs text-[#204E2B] md:flex"
         >
           <span className="text-sm">
             <i className="fa-solid fa-circle-check text-[#16A34A]" />
@@ -191,75 +204,114 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
       {/* ── MAIN CONTENT ────────────────────────────────── */}
       <div className="main-content flex min-h-0 min-w-0 flex-col overflow-y-auto bg-[#EEF5DF]">
-        {/* Topbar (56px height, tanpa search bar global) */}
+        {/* Topbar (56px height, Figma style: green tint + bell + profile pill) */}
         <header
-          className="topbar sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between
-            gap-3 border-b border-[#DFE4DF] bg-white/85 px-6 backdrop-blur-xs
-            max-[760px]:px-4 max-[520px]:gap-2"
+          className="topbar sticky top-0 z-20 flex h-14 shrink-0 items-center justify-end
+            border-b border-[#DFE4DF] bg-[#C2DC80]/30 px-6 backdrop-blur-md
+            max-[760px]:px-4"
         >
-          <div className="topbar-left flex items-center gap-3">
+          <div className="topbar-right flex shrink-0 items-center gap-4">
+            {/* Notifikasi (tanpa kotak border) */}
             <button
-              className="menu-toggle grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg
-                border border-[#DFE4DF] bg-white text-[#181D1A] transition-colors hover:bg-[#EEF5DF]"
               type="button"
-              aria-label="Toggle Menu"
-              aria-expanded={!sidebarCollapsed}
-              onClick={() => setSidebarCollapsed((c) => !c)}
-            >
-              <i className="fa-solid fa-bars text-xs" />
-            </button>
-          </div>
-
-          <div className="topbar-right flex shrink-0 items-center gap-2.5 max-[520px]:gap-2">
-            {/* Notifikasi */}
-            <div
-              className="notification-box relative grid h-8 w-8 cursor-pointer place-items-center
-                rounded-lg border border-[#DFE4DF] bg-white text-[#414941] transition-colors hover:bg-[#EEF5DF]"
+              className="notification-box relative inline-flex h-8 w-8 cursor-pointer items-center justify-center
+                rounded-full border-0 bg-transparent text-[#414941] transition-colors hover:bg-[#C2DC80]/40"
               aria-label="Notifikasi"
+              title="Notifikasi"
             >
-              <i className="fa-regular fa-bell text-xs" />
-              <span className="dot-badge absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#BA1A1A]" />
-            </div>
+              <i className="fa-regular fa-bell text-base" />
+              <span className="dot-badge absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#BA1A1A] ring-2 ring-[#EEF5DF]" />
+            </button>
 
-            {/* Profile Button -> Opens centered Edit Profile Modal */}
-            <button
-              type="button"
-              onClick={openProfileModal}
-              className="admin-profile flex cursor-pointer items-center gap-2 border-l border-[#DFE4DF]
-                bg-transparent pl-3 text-left transition-opacity hover:opacity-80 max-[520px]:border-0 max-[520px]:pl-0"
-              aria-label="Buka profil admin"
-              title="Lihat / Edit Profil"
-            >
-              <div
-                className="profile-avatar grid h-8 w-8 place-items-center rounded-full
-                  bg-[#4B6515] text-xs font-semibold text-white"
+            {/* Profile Pill Card + Dropdown (Edit Profil, Pengaturan, Keluar) */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((open) => !open)}
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Menu profil admin"
+                className="admin-profile flex cursor-pointer items-center gap-3 rounded-full border-0 bg-white
+                  px-3 py-1 shadow-sm transition hover:bg-[#FAFDF5]
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
               >
-                {currentUser?.role === "seller" ? "P" : (currentUser?.username?.charAt(0).toUpperCase() ?? "A")}
-              </div>
-              <div className="profile-meta flex min-w-0 flex-col max-[520px]:hidden">
-                <span className="admin-name max-w-[120px] truncate text-xs font-semibold text-[#181D1A]">
-                  {currentUser?.username ?? "Admin"}
-                </span>
-                <span className="admin-role text-[10px] font-medium text-[#414941]">
-                  {currentUser?.role === "seller" ? "Penjual" : "Admin"}
-                </span>
-              </div>
-            </button>
+                <div className="profile-meta flex min-w-0 flex-col text-right leading-tight">
+                  <span className="admin-name max-w-[140px] truncate text-xs font-semibold text-[#181D1A]">
+                    {currentUser?.username ?? "Admin Utama"}
+                  </span>
+                  <span className="admin-role text-[11px] font-semibold text-[#414941]">
+                    {currentUser?.role === "seller" ? "Penjual" : "Super Admin"}
+                  </span>
+                </div>
+                <div
+                  className="profile-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full
+                    bg-[#4B6515] text-xs font-semibold text-white"
+                >
+                  {currentUser?.role === "seller"
+                    ? "P"
+                    : (currentUser?.username?.charAt(0).toUpperCase() ?? "A")}
+                </div>
+              </button>
 
-            {/* Logout */}
-            <button
-              className="logout-button inline-flex h-8 cursor-pointer items-center justify-center gap-1.5
-                rounded-lg border border-[#DFE4DF] bg-white px-3 py-1.5
-                text-xs font-semibold text-[#204E2B] transition-colors hover:bg-[#C2DC80]/40
-                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]
-                max-[520px]:w-8 max-[520px]:px-0"
-              type="button"
-              onClick={handleLogout}
-              aria-label="Keluar"
-            >
-              <i className="fa-solid fa-right-from-bracket text-xs" aria-hidden="true" />
-              <span className="max-[520px]:hidden">Keluar</span>
-            </button>
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Menu akun"
+                  className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#DFE4DF]
+                    bg-white p-1.5 shadow-lg"
+                >
+                  <div className="border-b border-[#DFE4DF] px-3 py-2">
+                    <p className="m-0 truncate text-xs font-bold text-[#181D1A]">
+                      {currentUser?.username ?? "Admin Utama"}
+                    </p>
+                    <p className="m-0 mt-0.5 truncate text-[11px] text-[#414941]">
+                      {currentUser?.email ?? "admin@pasaroroorodowo.id"}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      openProfileModal();
+                    }}
+                    className="mt-1 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent
+                      px-3 py-2 text-left text-xs font-semibold text-[#181D1A] transition-colors hover:bg-[#EEF5DF]"
+                  >
+                    <i className="fa-regular fa-pen-to-square w-3.5 text-center text-[#4B6515]" />
+                    <span>Edit Profil</span>
+                  </button>
+
+                  <Link
+                    href="/pengaturan"
+                    role="menuitem"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2
+                      text-xs font-semibold text-[#181D1A] transition-colors hover:bg-[#EEF5DF]"
+                  >
+                    <i className="fa-solid fa-gear w-3.5 text-center text-[#4B6515]" />
+                    <span>Pengaturan Akun</span>
+                  </Link>
+
+                  <div className="my-1 border-t border-[#DFE4DF]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      void handleLogout();
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent
+                      px-3 py-2 text-left text-xs font-semibold text-[#BA1A1A] transition-colors hover:bg-red-50"
+                  >
+                    <i className="fa-solid fa-right-from-bracket w-3.5 text-center" aria-hidden="true" />
+                    <span>Keluar</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

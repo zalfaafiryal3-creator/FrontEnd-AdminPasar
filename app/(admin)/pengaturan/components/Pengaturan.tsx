@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import Image from "next/image";
 import AdminLayout from "../../../../components/AdminLayout";
 import { useAuth } from "../../../../lib/user-auth";
 
@@ -87,7 +88,7 @@ export default function Pengaturan() {
             <strong className="text-xs font-semibold text-[#594045]">Foto Profil</strong>
             <div className="mt-3 flex items-center gap-4">
               <div className="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#c2dc80] bg-[#e3efc2] text-lg font-bold text-[#4b6515]">
-                {photo ? <img className="size-full object-cover" src={photo} alt="Foto profil" /> : <span>{(username || "AD").slice(0, 2).toUpperCase()}</span>}
+                {photo ? <Image className="size-full object-cover" src={photo} alt="Foto profil" width={68} height={68} unoptimized /> : <span>{(username || "AD").slice(0, 2).toUpperCase()}</span>}
               </div>
               <div className="flex flex-col items-start gap-1.5">
                 <input ref={photoInput} className="sr-only" type="file" accept="image/png,image/jpeg" onChange={handlePhotoChange} />
