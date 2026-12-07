@@ -358,6 +358,14 @@ export default function KelolaToko() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [currentPage, setCurrentPage] = useState(1);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initialSearch = new URLSearchParams(window.location.search).get("search");
+    if (initialSearch && initialSearch.trim()) {
+      setSearch(initialSearch.trim());
+    }
+  }, []);
+
   const loadStores = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);

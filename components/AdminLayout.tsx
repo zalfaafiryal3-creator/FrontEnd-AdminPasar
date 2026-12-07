@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type UserRole } from "../auth/DemoAuthContext";
+import { getManagedStores, type Store } from "../lib/store-api";
 import { useAuth } from "../lib/user-auth";
 import LightbulbIcon from "./LightbulbIcon";
 
@@ -30,10 +31,20 @@ type AdminLayoutProps = {
 
 export default function AdminLayout({ activePage, label, children }: AdminLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isDashboardPage =
+    pathname === "/" || pathname === "/dashboard" || activePage === "dashboard";
   const { currentUser, logout, updateProfile } = useAuth();
   const [logoError, setLogoError] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  // Dashboard-only global search state
+  const [dashboardSearch, setDashboardSearch] = useState("");
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchableStores, setSearchableStores] = useState<Store[]>([]);
+  const [loadingSearchStores, setLoadingSearchStores] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Centered Profile Quick-Edit modal state
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -46,6 +57,98 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
   useEffect(() => {
     document.title = `${label.replace(/^Admin /, "")} - Pasar Oro-Oro Dowo`;
   }, [label]);
+
+  useEffect(() => {
+    if (!isDashboardPage || !currentUser) return;
+    let active = true;
+    setLoadingSearchStores(true);
+    getManagedStores()
+      .then((list) => {
+        if (active) setSearchableStores(list);
+      })
+      .catch(() => {
+        // Silent fallback: header search still supports pressing Enter to search in /kelola-toko
+      })
+      .finally(() => {
+        if (active) setLoadingSearchStores(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser, isDashboardPage]);
+
+  useEffect(() => {
+    if (!searchDropdownOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setSearchDropdownOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSearchDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [searchDropdownOpen]);
+
+  const quickSearchResults = useMemo(() => {
+    const query = dashboardSearch.trim().toLocaleLowerCase("id");
+    if (!query) return [];
+
+    const results: Array<{
+      key: string;
+      kind: "Toko" | "Pedagang" | "Produk";
+      title: string;
+      subtitle: string;
+      targetSearch: string;
+    }> = [];
+
+    for (const store of searchableStores) {
+      const storeMatches =
+        store.name.toLocaleLowerCase("id").includes(query) ||
+        store.zone.toLocaleLowerCase("id").includes(query) ||
+        store.category.toLocaleLowerCase("id").includes(query);
+      const ownerMatches = store.owner.toLocaleLowerCase("id").includes(query);
+
+      if (storeMatches || ownerMatches) {
+        results.push({
+          key: `store-${store.id}`,
+          kind: ownerMatches && !storeMatches ? "Pedagang" : "Toko",
+          title: store.name,
+          subtitle: `${store.owner || "Pedagang"} • ${store.zone || store.category}`,
+          targetSearch: store.name,
+        });
+      }
+
+      for (const product of store.products ?? []) {
+        if (product.name.toLocaleLowerCase("id").includes(query)) {
+          results.push({
+            key: `prod-${store.id}-${product.id}`,
+            kind: "Produk",
+            title: product.name,
+            subtitle: `${store.name} • Rp${product.price.toLocaleString("id-ID")}`,
+            targetSearch: store.name,
+          });
+        }
+      }
+
+      if (results.length >= 8) break;
+    }
+
+    return results.slice(0, 8);
+  }, [dashboardSearch, searchableStores]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -204,12 +307,109 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
       {/* ── MAIN CONTENT ────────────────────────────────── */}
       <div className="main-content flex min-h-0 min-w-0 flex-col overflow-y-auto bg-[#EEF5DF]">
-        {/* Topbar (56px height, Figma style: green tint + bell + profile pill) */}
+        {/* Topbar (warna sama dengan area konten utama #EEF5DF; search pill hanya di Dashboard) */}
         <header
-          className="topbar sticky top-0 z-20 flex h-14 shrink-0 items-center justify-end
-            border-b border-[#DFE4DF] bg-[#C2DC80]/30 px-6 backdrop-blur-md
+          className="topbar sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between
+            gap-4 border-b border-[#DFE4DF] bg-[#EEF5DF] px-6
             max-[760px]:px-4"
         >
+          <div className="topbar-left min-w-0">
+            {isDashboardPage ? (
+              <div className="relative w-72 max-w-full md:w-80" ref={searchContainerRef}>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const q = dashboardSearch.trim();
+                    if (!q) return;
+                    setSearchDropdownOpen(false);
+                    router.push(`/kelola-toko?search=${encodeURIComponent(q)}`);
+                  }}
+                >
+                  <i
+                    className="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-[#4B6515]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={dashboardSearch}
+                    onFocus={() => setSearchDropdownOpen(true)}
+                    onChange={(event) => {
+                      setDashboardSearch(event.target.value);
+                      setSearchDropdownOpen(true);
+                    }}
+                    placeholder="Cari toko, produk, atau pedagang..."
+                    aria-label="Cari toko, produk, atau pedagang"
+                    className="w-72 max-w-full rounded-full border border-[#DFE4DF]/80 bg-white py-1.5 pr-4 pl-10 text-xs text-[#181D1A] shadow-sm outline-none placeholder:text-[#5F685A] focus:border-[#4B6515] md:w-80"
+                  />
+                </form>
+
+                {searchDropdownOpen && dashboardSearch.trim().length > 0 && (
+                  <div
+                    role="listbox"
+                    aria-label="Hasil pencarian cepat"
+                    className="absolute right-0 left-0 z-30 mt-2 max-h-80 overflow-y-auto rounded-xl border border-[#DFE4DF] bg-white p-1.5 shadow-xl"
+                  >
+                    {loadingSearchStores && !searchableStores.length ? (
+                      <p className="m-0 px-3 py-2.5 text-xs text-[#414941]">
+                        Mencari data toko dan produk...
+                      </p>
+                    ) : quickSearchResults.length > 0 ? (
+                      <>
+                        {quickSearchResults.map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              setSearchDropdownOpen(false);
+                              router.push(
+                                `/kelola-toko?search=${encodeURIComponent(item.targetSearch)}`,
+                              );
+                            }}
+                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left transition-colors hover:bg-[#EEF5DF]"
+                          >
+                            <div className="min-w-0">
+                              <span className="block truncate text-xs font-semibold text-[#181D1A]">
+                                {item.title}
+                              </span>
+                              <span className="block truncate text-[11px] text-[#414941]">
+                                {item.subtitle}
+                              </span>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-[#C2DC80]/40 px-2 py-0.5 text-[10px] font-semibold text-[#204E2B]">
+                              {item.kind}
+                            </span>
+                          </button>
+                        ))}
+                        <div className="mt-1 border-t border-[#DFE4DF] pt-1">
+                          <Link
+                            href={`/kelola-toko?search=${encodeURIComponent(dashboardSearch.trim())}`}
+                            onClick={() => setSearchDropdownOpen(false)}
+                            className="block rounded-lg px-3 py-1.5 text-center text-[11px] font-semibold text-[#4B6515] hover:bg-[#EEF5DF]"
+                          >
+                            Lihat semua hasil di Kelola Toko &rarr;
+                          </Link>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="px-3 py-2.5 text-xs text-[#414941]">
+                        <p className="m-0">
+                          Tidak ada hasil untuk &ldquo;{dashboardSearch.trim()}&rdquo;.
+                        </p>
+                        <Link
+                          href={`/kelola-toko?search=${encodeURIComponent(dashboardSearch.trim())}`}
+                          onClick={() => setSearchDropdownOpen(false)}
+                          className="mt-1 inline-block text-[11px] font-semibold text-[#4B6515] hover:underline"
+                        >
+                          Cari di Kelola Toko &rarr;
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+
           <div className="topbar-right flex shrink-0 items-center gap-4">
             {/* Notifikasi (tanpa kotak border) */}
             <button

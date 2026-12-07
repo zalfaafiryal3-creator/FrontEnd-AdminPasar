@@ -135,27 +135,18 @@ export default function Peringkat() {
 
   return (
     <section className="min-w-0 rounded-xl bg-white p-5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#C2DC80]/40 text-[#4B6515]">
-            <LightbulbIcon size={16} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="m-0 text-sm font-semibold leading-tight text-[#181D1A]">
-              Peringkat Terupdate Rekomendasi
-            </h2>
-            <p className="mt-0.5 mb-0 text-xs leading-normal text-[#414941]">
-              3 daftar rekomendasi terbaru yang diperbarui di Kelola Rekomendasi
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#C2DC80]/40 text-[#4B6515]">
+          <LightbulbIcon size={16} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="m-0 text-sm font-semibold leading-tight text-[#181D1A]">
+            Peringkat Terupdate Rekomendasi
+          </h2>
+          <p className="mt-0.5 mb-0 text-xs leading-normal text-[#414941]">
+            3 daftar rekomendasi terbaru yang diperbarui di Kelola Rekomendasi
+          </p>
         </div>
-        <Link
-          href="/kelola-rekomendasi"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2DC80]/40 px-3 py-1.5 text-xs font-semibold text-[#204E2B] transition hover:bg-[#C2DC80]/70"
-        >
-          <span>Kelola Semua</span>
-          <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true" />
-        </Link>
       </div>
 
       {dataError && (
