@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type UserRole } from "../auth/DemoAuthContext";
 import { useAuth } from "../lib/user-auth";
+import LightbulbIcon from "./LightbulbIcon";
 
 const JOGLO_LOGO_URL =
   "https://api.builder.io/api/v1/image/assets/TEMP/f209a76f0fe11b1d7a45f451bf2d70daef8a1bf4?width=176";
@@ -160,7 +161,13 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
                 }
                 ${sidebarCollapsed ? "justify-center px-0" : ""}`}
             >
-              <i className={`fa-solid ${item.icon} w-4 shrink-0 text-center text-sm`} />
+              {item.id === "recommendations" ? (
+                <span className="flex w-4 shrink-0 items-center justify-center">
+                  <LightbulbIcon size={16} />
+                </span>
+              ) : (
+                <i className={`fa-solid ${item.icon} w-4 shrink-0 text-center text-sm`} />
+              )}
               <span className={sidebarCollapsed ? "hidden" : "truncate"}>{item.label}</span>
             </Link>
           ))}

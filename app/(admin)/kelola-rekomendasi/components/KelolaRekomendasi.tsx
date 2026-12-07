@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminLayout from "../../../../components/AdminLayout";
+import LightbulbIcon from "../../../../components/LightbulbIcon";
+import StatCard from "../../../../components/StatCard";
 import { ApiError } from "../../../../lib/api";
 import {
   addRecommendedProduct,
@@ -487,79 +489,49 @@ export default function KelolaRekomendasi() {
         ) : null}
 
         {/* 3 Summary KPI Cards */}
-        <section className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  TOKO REKOMENDASI AKTIF
+        <section
+          aria-label="Ringkasan statistik rekomendasi"
+          className="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3"
+        >
+          <StatCard
+            label="TOKO REKOMENDASI AKTIF"
+            value={activeStoreCount}
+            unit="Toko"
+            unitAccent
+            tone="green"
+            icon={<i className="fa-solid fa-store" />}
+            footer={
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
+                <span>
+                  Total terdaftar: {stores.length} toko ({stores.length - activeStoreCount} nonaktif)
                 </span>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
-                    {activeStoreCount}
-                  </strong>
-                  <span className="text-[11px] font-semibold text-[#414941]">
-                    toko aktif
-                  </span>
-                </div>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-sm text-[#4B6515]">
-                <i className="fa-solid fa-store" />
               </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              Total terdaftar: {stores.length} toko ({stores.length - activeStoreCount} nonaktif)
-            </p>
-          </article>
+            }
+          />
 
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  KURASI &amp; PRODUK PILIHAN
-                </span>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
-                    {activeCuratedAndFeaturedCount}
-                  </strong>
-                  <span className="text-[11px] font-semibold text-[#414941]">
-                    produk aktif
-                  </span>
-                </div>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-sm text-[#F59E0B]">
-                <i className="fa-solid fa-star" />
+          <StatCard
+            label="KURASI & PRODUK PILIHAN"
+            value={activeCuratedAndFeaturedCount}
+            unit="Produk"
+            tone="amber"
+            icon={<i className="fa-solid fa-star" />}
+            footer={
+              <span>
+                {curated.filter((item) => item.isActive).length} Kurasi Pilihan •{" "}
+                {featured.filter((item) => item.isActive).length} Produk Pilihan
               </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              {curated.filter((item) => item.isActive).length} Kurasi Pilihan •{" "}
-              {featured.filter((item) => item.isActive).length} Produk Pilihan
-            </p>
-          </article>
+            }
+          />
 
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  SLOT REKOMENDASI TERSISA
-                </span>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
-                    {remainingStoreSlots}
-                  </strong>
-                  <span className="text-[11px] font-semibold text-[#414941]">
-                    dari {data?.maxStoreSlots ?? 10} slot
-                  </span>
-                </div>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#594045]/10 text-sm text-[#594045]">
-                <i className="fa-solid fa-layer-group" />
-              </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              Kuota ideal carousel Toko Rekomendasi mobile
-            </p>
-          </article>
+          <StatCard
+            label="SLOT REKOMENDASI TERSISA"
+            value={remainingStoreSlots}
+            unit={`dari ${data?.maxStoreSlots ?? 10} slot`}
+            tone="green"
+            icon={<LightbulbIcon size={16} />}
+            footer={<span>Kuota ideal carousel beranda mobile</span>}
+          />
         </section>
 
         {/* Tab Navigation + Search + Table Container */}

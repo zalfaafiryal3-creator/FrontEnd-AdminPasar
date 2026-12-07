@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import AdminLayout from "../../../../components/AdminLayout";
+import StatCard from "../../../../components/StatCard";
 import {
   formatRelativeTimeId,
   getActivityLogs,
@@ -524,45 +525,36 @@ export default function Pengguna() {
           aria-label="Ringkasan statistik pengguna"
           className="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-2"
         >
-          {/* Kartu 1 */}
-          <article className="relative flex items-start justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="relative z-[1] flex flex-col gap-0.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
-                TOTAL PENGGUNA TERDAFTAR
-              </span>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
-                  {users.length}
-                </strong>
-                <span className="text-xs font-semibold text-[#204E2B]">
-                  Pengguna
+          <StatCard
+            label="TOTAL PENGGUNA TERDAFTAR"
+            value={users.length}
+            unit="Pengguna"
+            unitAccent
+            tone="green"
+            icon={<i className="fa-solid fa-users" />}
+            footer={
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
+                <span>
+                  {users.filter((u) => u.role === "admin").length} Admin •{" "}
+                  {users.filter((u) => u.role === "seller").length} Penjual
                 </span>
-              </div>
-            </div>
-            <span className="relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-base text-[#4B6515]">
-              <i className="fa-solid fa-users" />
-            </span>
-          </article>
+              </span>
+            }
+          />
 
-          {/* Kartu 2 */}
-          <article className="relative flex items-start justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="relative z-[1] flex flex-col gap-0.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
-                AKTIF HARI INI
+          <StatCard
+            label="AKTIF HARI INI"
+            value={activeTodayCount}
+            unit="Pengguna"
+            tone="amber"
+            icon={<i className="fa-solid fa-bolt" />}
+            footer={
+              <span>
+                {users.filter((u) => u.status === "Aktif").length} akun berstatus aktif
               </span>
-              <div className="mt-1 flex items-baseline gap-1.5">
-                <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
-                  {activeTodayCount}
-                </strong>
-                <span className="text-xs font-semibold text-[#414941]">
-                  Pengguna
-                </span>
-              </div>
-            </div>
-            <span className="relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-base text-[#F59E0B]">
-              <i className="fa-solid fa-bolt" />
-            </span>
-          </article>
+            }
+          />
         </section>
 
         {/* 3. Main Management Container */}

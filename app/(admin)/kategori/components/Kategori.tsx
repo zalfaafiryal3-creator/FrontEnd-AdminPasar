@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import AdminLayout from "../../../../components/AdminLayout";
+import StatCard from "../../../../components/StatCard";
 import TambahTokoModal, { type TokoData } from "../../../../components/TambahTokoModal";
 import { logActivity } from "../../../../lib/activity-log";
 import {
@@ -237,6 +238,22 @@ export default function Kategori() {
   const occupancyPercentage = useMemo(
     () => Math.min(100, Math.round((stores.length / 90) * 100)),
     [stores.length],
+  );
+
+  const activeCategoryCount = useMemo(
+    () =>
+      categories.filter((cat) => (storesByCategory.get(cat.name) ?? []).length > 0)
+        .length,
+    [categories, storesByCategory],
+  );
+
+  const totalProductCount = useMemo(
+    () =>
+      stores.reduce(
+        (sum, store) => sum + (store.productCount || (store.products?.length ?? 0)),
+        0,
+      ),
+    [stores],
   );
 
   const visibleColumns = useMemo(() => {
@@ -479,101 +496,53 @@ export default function Kategori() {
           </div>
         )}
 
-        {/* 2. 4 KPI Summary Cards */}
+        {/* 2. 3 KPI Summary Cards */}
         <section
           aria-label="Ringkasan statistik kategori dan zonasi"
-          className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3"
         >
-          {/* Card 1: TOTAL TOKO */}
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  TOTAL TOKO
+          <StatCard
+            label="TOTAL KATEGORI"
+            value={categories.length}
+            unit="Kategori"
+            unitAccent
+            tone="green"
+            icon={<i className="fa-solid fa-layer-group" />}
+            footer={
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
+                <span>
+                  {occupancyPercentage}% okupansi zonasi ({stores.length} toko)
                 </span>
-                <strong className="mt-1 block text-2xl font-bold leading-tight text-[#181D1A]">
-                  {stores.length}
-                </strong>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-sm text-[#4B6515]">
-                <i className="fa-solid fa-store" />
               </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              <span className="mr-1 font-bold text-[#204E2B]">•</span>
-              {activeStoreCount} Aktif bulan ini
-            </p>
-          </article>
+            }
+          />
 
-          {/* Card 2: TOTAL KATEGORI */}
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  TOTAL KATEGORI
-                </span>
-                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-bold leading-tight text-[#181D1A]">
-                  <span>{categories.length}</span>
-                  <span className="text-[11px] font-semibold text-[#414941]">kategori</span>
-                </strong>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-sm text-[#F59E0B]">
-                <i className="fa-solid fa-layer-group" />
+          <StatCard
+            label="KATEGORI AKTIF"
+            value={activeCategoryCount}
+            unit="Kategori"
+            tone="amber"
+            icon={<i className="fa-solid fa-store" />}
+            footer={
+              <span>
+                Dominan: {dominantStats.name} ({dominantStats.percentage}%)
               </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              Zonasi Standar Revitalisasi SNI
-            </p>
-          </article>
+            }
+          />
 
-          {/* Card 3: KATEGORI DOMINAN */}
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  KATEGORI DOMINAN
-                </span>
-                <strong className="mt-1 block truncate text-lg font-bold leading-tight text-[#181D1A]">
-                  {dominantStats.name}{" "}
-                  <span className="text-xs font-bold text-[#4B6515]">
-                    ({dominantStats.percentage}%)
-                  </span>
-                </strong>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-sm text-[#4B6515]">
-                <i className="fa-solid fa-utensils" />
+          <StatCard
+            label="TOTAL PRODUK &amp; TOKO"
+            value={stores.length}
+            unit="Toko"
+            tone="green"
+            icon={<i className="fa-solid fa-basket-shopping" />}
+            footer={
+              <span>
+                {activeStoreCount} toko aktif • {totalProductCount} produk terdaftar
               </span>
-            </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
-              {dominantStats.count} Toko &amp; Jajanan Tradisional
-            </p>
-          </article>
-
-          {/* Card 4: OKUPANSI ZONASI */}
-          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
-                  OKUPANSI ZONASI
-                </span>
-                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-bold leading-tight text-[#181D1A]">
-                  <span>{occupancyPercentage}%</span>
-                  <span className="text-[11px] font-semibold text-[#414941]">Lapak Terisi</span>
-                </strong>
-              </div>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-sm text-[#F59E0B]">
-                <i className="fa-solid fa-chart-pie" />
-              </span>
-            </div>
-            <div className="mt-3">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
-                <div
-                  className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
-                  style={{ width: `${occupancyPercentage}%` }}
-                />
-              </div>
-            </div>
-          </article>
+            }
+          />
         </section>
 
         {/* 3. Bar Filter, Pencarian & Pengurutan */}
