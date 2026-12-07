@@ -12,10 +12,8 @@ import {
 } from "../../../../lib/admin-api";
 import { ApiError } from "../../../../lib/api";
 import {
-  createStore,
   getManagedStores,
   getStoreCategories,
-  mapStoreFormToCreateRequest,
   mapStoreFormToUpdateRequest,
   updateStore,
   type Store,
@@ -28,7 +26,7 @@ type SortMode = "most" | "least" | "name";
 type ViewMode = "kolom" | "tabel";
 
 const CATEGORY_ORDER_STORAGE_KEY = "pasar-admin-category-order";
-const MAX_STORES_PER_COLUMN = 5;
+const STORES_PER_PAGE = 3;
 
 function categoryTheme(name: string): {
   icon: string;
@@ -166,10 +164,9 @@ export default function Kategori() {
   const [categoryFormError, setCategoryFormError] = useState("");
   const [isSubmittingCategory, setIsSubmittingCategory] = useState(false);
 
-  // Modal Tambah/Edit Toko
-  const [storeModalOpen, setStoreModalOpen] = useState(false);
-  const [storeDefaultCategory, setStoreDefaultCategory] = useState<string>("");
+  // Modal Edit Toko (penambahan toko dikelola di halaman Kelola Toko)
   const [editingStore, setEditingStore] = useState<Store | null>(null);
+  const [columnPages, setColumnPages] = useState<Record<number, number>>({});
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -238,22 +235,6 @@ export default function Kategori() {
   const occupancyPercentage = useMemo(
     () => Math.min(100, Math.round((stores.length / 90) * 100)),
     [stores.length],
-  );
-
-  const activeCategoryCount = useMemo(
-    () =>
-      categories.filter((cat) => (storesByCategory.get(cat.name) ?? []).length > 0)
-        .length,
-    [categories, storesByCategory],
-  );
-
-  const totalProductCount = useMemo(
-    () =>
-      stores.reduce(
-        (sum, store) => sum + (store.productCount || (store.products?.length ?? 0)),
-        0,
-      ),
-    [stores],
   );
 
   const visibleColumns = useMemo(() => {
@@ -378,30 +359,18 @@ export default function Kategori() {
     }
   }
 
-  function openAddStoreForCategory(categoryName: string) {
-    setEditingStore(null);
-    setStoreDefaultCategory(categoryName);
-    setStoreModalOpen(true);
-  }
-
   function openEditStoreModal(store: Store) {
     setEditingStore(store);
-    setStoreDefaultCategory(store.category);
-    setStoreModalOpen(true);
   }
 
   async function handleSaveStore(formData: TokoData) {
-    if (editingStore) {
-      const payload = mapStoreFormToUpdateRequest(formData, categories, {
-        includeStatus: currentUser?.role === "admin",
-      });
-      await updateStore(editingStore.id, payload);
-      setFeedbackMessage(`Toko "${formData.store}" berhasil diperbarui.`);
-    } else {
-      const payload = mapStoreFormToCreateRequest(formData, categories);
-      await createStore(payload);
-      setFeedbackMessage(`Toko "${formData.store}" berhasil ditambahkan.`);
-    }
+    if (!editingStore) return;
+    const payload = mapStoreFormToUpdateRequest(formData, categories, {
+      includeStatus: currentUser?.role === "admin",
+    });
+    await updateStore(editingStore.id, payload);
+    setFeedbackMessage(`Toko "${formData.store}" berhasil diperbarui.`);
+    setEditingStore(null);
     await loadData();
   }
 
@@ -496,51 +465,61 @@ export default function Kategori() {
           </div>
         )}
 
-        {/* 2. 3 KPI Summary Cards */}
+        {/* 2. 4 KPI Summary Cards */}
         <section
           aria-label="Ringkasan statistik kategori dan zonasi"
-          className="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3"
+          className="mb-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
+          <StatCard
+            label="TOTAL TOKO"
+            value={stores.length}
+            tone="green"
+            icon={<i className="fa-solid fa-store" />}
+            footer={
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#204E2B]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
+                  <span>{activeStoreCount} Aktif</span>
+                </span>
+                <span className="text-[#414941]">bulan ini</span>
+              </div>
+            }
+          />
+
           <StatCard
             label="TOTAL KATEGORI"
             value={categories.length}
-            unit="Kategori"
-            unitAccent
-            tone="green"
-            icon={<i className="fa-solid fa-layer-group" />}
-            footer={
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
-                <span>
-                  {occupancyPercentage}% okupansi zonasi ({stores.length} toko)
-                </span>
-              </span>
-            }
-          />
-
-          <StatCard
-            label="KATEGORI AKTIF"
-            value={activeCategoryCount}
-            unit="Kategori"
+            unit="kategori"
             tone="amber"
-            icon={<i className="fa-solid fa-store" />}
-            footer={
-              <span>
-                Dominan: {dominantStats.name} ({dominantStats.percentage}%)
-              </span>
-            }
+            icon={<i className="fa-solid fa-layer-group" />}
+            footer="Zonasi Standar Revitalisasi SNI"
           />
 
           <StatCard
-            label="TOTAL PRODUK &amp; TOKO"
-            value={stores.length}
-            unit="Toko"
+            label="KATEGORI DOMINAN"
+            value={dominantStats.name}
+            valueClassName="text-[22px] leading-tight"
+            subValue={`(${dominantStats.percentage}%)`}
             tone="green"
-            icon={<i className="fa-solid fa-basket-shopping" />}
+            icon={<i className="fa-solid fa-utensils" />}
+            footer={`${dominantStats.count} Toko & Jajanan Tradisional`}
+          />
+
+          <StatCard
+            label="OKUPANSI ZONASI"
+            value={`${occupancyPercentage}%`}
+            unit="Lapak Terisi"
+            tone="amber"
+            icon={<i className="fa-solid fa-leaf" />}
             footer={
-              <span>
-                {activeStoreCount} toko aktif • {totalProductCount} produk terdaftar
-              </span>
+              <div className="w-full pt-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F2EDE0]">
+                  <div
+                    className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
+                    style={{ width: `${occupancyPercentage}%` }}
+                  />
+                </div>
+              </div>
             }
           />
         </section>
@@ -552,7 +531,10 @@ export default function Kategori() {
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setColumnPages({});
+              }}
               placeholder="Cari kategori, nama toko, blok..."
               aria-label="Cari kategori, nama toko, atau blok"
               className="w-full min-w-0 border-0 bg-transparent text-xs text-[#181D1A] outline-none placeholder:text-[#5F685A]"
@@ -562,7 +544,10 @@ export default function Kategori() {
           <select
             aria-label="Filter kategori"
             value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setColumnPages({});
+            }}
             className="h-9 min-w-[160px] cursor-pointer rounded-lg border border-[#DFE6CC] bg-white px-3 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
           >
             <option value="ALL">Semua Kategori ({categories.length})</option>
@@ -576,7 +561,10 @@ export default function Kategori() {
           <select
             aria-label="Urutan kategori"
             value={sortOrder}
-            onChange={(event) => setSortOrder(event.target.value as SortMode)}
+            onChange={(event) => {
+              setSortOrder(event.target.value as SortMode);
+              setColumnPages({});
+            }}
             className="h-9 min-w-[170px] cursor-pointer rounded-lg border border-[#DFE6CC] bg-white px-3 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
           >
             <option value="most">Urutan: Toko Terbanyak</option>
@@ -628,8 +616,11 @@ export default function Kategori() {
             <div className="flex min-w-full items-stretch gap-3">
               {visibleColumns.map(({ category, stores: catStores }) => {
                 const theme = categoryTheme(category.name);
-                const displayedStores = catStores.slice(0, MAX_STORES_PER_COLUMN);
-                const hasMoreStores = catStores.length > MAX_STORES_PER_COLUMN;
+                const totalPages = Math.max(1, Math.ceil(catStores.length / STORES_PER_PAGE));
+                const currentPage = Math.min(Math.max(1, columnPages[category.id] ?? 1), totalPages);
+                const startIndex = (currentPage - 1) * STORES_PER_PAGE;
+                const displayedStores = catStores.slice(startIndex, startIndex + STORES_PER_PAGE);
+                const hasMorePages = totalPages > 1;
                 return (
                   <section
                     key={category.id}
@@ -675,7 +666,7 @@ export default function Kategori() {
                       </div>
                     </header>
 
-                    {/* Daftar Kartu Toko (maksimal 5 per kolom) */}
+                    {/* Daftar Kartu Toko (maksimal 3 per slide) */}
                     <div className="flex flex-1 flex-col gap-2">
                       {displayedStores.map((store) => {
                         const zoneBadge = store.zone.trim() || `Kios #${store.id}`;
@@ -756,28 +747,49 @@ export default function Kategori() {
                       )}
                     </div>
 
-                    {/* Footer Kolom */}
-                    <div className="mt-2.5 flex flex-col gap-1.5">
-                      {hasMoreStores && (
+                    {/* Navigasi Slide / Pagination Kolom (jika > 3 toko) */}
+                    {hasMorePages && (
+                      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#4B6515]/15 bg-white/85 px-2.5 py-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setCategoryFilter(category.name);
-                            setViewMode("tabel");
-                          }}
-                          className="w-full cursor-pointer rounded-lg border border-[#4B6515]/25 bg-white/80 py-1.5 text-[10px] font-bold text-[#4B6515] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+                          disabled={currentPage <= 1}
+                          onClick={() =>
+                            setColumnPages((prev) => ({
+                              ...prev,
+                              [category.id]: Math.max(1, currentPage - 1),
+                            }))
+                          }
+                          aria-label={`Slide sebelumnya kategori ${category.name}`}
+                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-md border border-[#DFE6CC] bg-white text-[10px] text-[#4B6515] transition hover:bg-[#EEF6D6] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Lihat semua ({catStores.length} toko) &rarr;
+                          <i className="fa-solid fa-chevron-left" />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => openAddStoreForCategory(category.name)}
-                        className="w-full cursor-pointer rounded-xl border-0 bg-[#FBBF24] py-2 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
-                      >
-                        + Tambah Toko
-                      </button>
-                    </div>
+
+                        <div className="flex flex-col items-center leading-tight">
+                          <span className="text-[10px] font-bold text-[#1F2A10]">
+                            {currentPage} / {totalPages}
+                          </span>
+                          <span className="text-[9px] font-medium text-[#4B6515]">
+                            {startIndex + 1}–{Math.min(startIndex + STORES_PER_PAGE, catStores.length)} dari {catStores.length}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={currentPage >= totalPages}
+                          onClick={() =>
+                            setColumnPages((prev) => ({
+                              ...prev,
+                              [category.id]: Math.min(totalPages, currentPage + 1),
+                            }))
+                          }
+                          aria-label={`Slide berikutnya kategori ${category.name}`}
+                          className="grid h-6 w-6 cursor-pointer place-items-center rounded-md border border-[#DFE6CC] bg-white text-[10px] text-[#4B6515] transition hover:bg-[#EEF6D6] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <i className="fa-solid fa-chevron-right" />
+                        </button>
+                      </div>
+                    )}
                   </section>
                 );
               })}
@@ -963,21 +975,20 @@ export default function Kategori() {
         </div>
       )}
 
-      {/* Modal Tambah / Edit Toko */}
-      <TambahTokoModal
-        key={editingStore ? `edit-${editingStore.id}` : `add-${storeDefaultCategory}`}
-        isOpen={storeModalOpen}
-        onClose={() => {
-          setStoreModalOpen(false);
-          setEditingStore(null);
-        }}
-        onSave={handleSaveStore}
-        categoryOptions={categories.map((cat) => ({ id: cat.id, name: cat.name }))}
-        defaultCategory={storeDefaultCategory}
-        initialData={editingStore ? storeToTokoData(editingStore) : undefined}
-        isEditing={Boolean(editingStore)}
-        canEditStatus={currentUser?.role === "admin"}
-      />
+      {/* Modal Edit Toko */}
+      {editingStore && (
+        <TambahTokoModal
+          key={`edit-${editingStore.id}`}
+          isOpen
+          onClose={() => setEditingStore(null)}
+          onSave={handleSaveStore}
+          categoryOptions={categories.map((cat) => ({ id: cat.id, name: cat.name }))}
+          defaultCategory={editingStore.category}
+          initialData={storeToTokoData(editingStore)}
+          isEditing
+          canEditStatus={currentUser?.role === "admin"}
+        />
+      )}
     </AdminLayout>
   );
 }

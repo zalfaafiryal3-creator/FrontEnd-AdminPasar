@@ -5,6 +5,8 @@ export type StatCardTone = "green" | "amber" | "neutral";
 type StatCardProps = {
   label: string;
   value: ReactNode;
+  valueClassName?: string;
+  subValue?: ReactNode;
   unit?: string;
   unitAccent?: boolean;
   icon: ReactNode;
@@ -15,6 +17,8 @@ type StatCardProps = {
 export default function StatCard({
   label,
   value,
+  valueClassName,
+  subValue,
   unit,
   unitAccent = false,
   icon,
@@ -38,8 +42,12 @@ export default function StatCard({
           <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
             {label}
           </span>
-          <div className="mt-1.5 flex items-baseline gap-1.5">
-            <strong className="text-[28px] font-bold leading-none text-[#181D1A]">
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <strong
+              className={`font-bold leading-none text-[#181D1A] ${
+                valueClassName ?? "text-[28px]"
+              }`}
+            >
               {value}
             </strong>
             {unit ? (
@@ -54,6 +62,11 @@ export default function StatCard({
               </span>
             ) : null}
           </div>
+          {subValue ? (
+            <div className="mt-1 text-xs font-semibold text-[#4B6515]">
+              {subValue}
+            </div>
+          ) : null}
         </div>
 
         <span
