@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type UserRole } from "../auth/DemoAuthContext";
 import { useAuth } from "../lib/user-auth";
-import Image from "next/image";
+
+const JOGLO_LOGO_URL =
+  "https://api.builder.io/api/v1/image/assets/TEMP/f209a76f0fe11b1d7a45f451bf2d70daef8a1bf4?width=176";
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", icon: "fa-house", path: "/dashboard" },
@@ -28,6 +30,7 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
   const router = useRouter();
   const { currentUser, logout, updateProfile } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   // Centered Profile Quick-Edit modal state
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -95,24 +98,49 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
       >
         {/* Brand */}
         <div
-          className={`sidebar-brand flex items-center gap-2.5 border-b border-[#4B6515]/10 pb-4
-            ${sidebarCollapsed ? "flex-col justify-center gap-1" : ""}`}
+          className={`sidebar-brand flex items-center gap-2.5 pb-2
+            ${sidebarCollapsed ? "justify-center" : ""}`}
         >
-          <div className="logo-roof-icon h-9 w-9 shrink-0 overflow-hidden">
-            <Image
-              src="/assets/logo-pasar.png"
-              alt="Pasar Oro-Oro Dowo"
-              width={36}
-              height={36}
-              className="h-auto max-h-full w-full object-contain object-center"
-            />
+          <div className="logo-roof-icon flex shrink-0 items-center justify-center overflow-hidden">
+            {!logoError ? (
+              <img
+                src={JOGLO_LOGO_URL}
+                alt="Pasar Oro-Oro Dowo"
+                onError={() => setLogoError(true)}
+                className={
+                  sidebarCollapsed
+                    ? "h-5 w-11 object-contain object-center"
+                    : "h-[30px] w-[76px] object-contain object-left"
+                }
+              />
+            ) : (
+              <svg
+                viewBox="0 0 88 34"
+                className={sidebarCollapsed ? "h-5 w-11" : "h-[30px] w-[76px]"}
+                aria-hidden="true"
+              >
+                <path
+                  d="M36 4h16l6 10L85 26H3L30 14 36 4Z"
+                  fill="#4B6515"
+                  stroke="#D4A017"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <path d="M6 27h76v3H6z" fill="#4B6515" />
+                <path d="M10 24h68" stroke="#FBBF24" strokeWidth="1.5" strokeDasharray="3 2" />
+              </svg>
+            )}
           </div>
           <div
-            className={`brand-text flex min-w-0 flex-col leading-tight text-[#181D1A]
+            className={`brand-text flex min-w-0 flex-col leading-tight
               ${sidebarCollapsed ? "hidden" : "items-start"}`}
           >
-            <span className="brand-name text-[13px] font-bold">Pasar Oro-Oro Dowo</span>
-            <span className="brand-subtitle mt-0.5 text-[10px] font-medium text-[#414941]">Admin Panel</span>
+            <span className="brand-name text-[13px] font-semibold leading-tight text-[#204E2B]">
+              Pasar Oro-Oro Dowo
+            </span>
+            <span className="brand-subtitle mt-0.5 text-[10px] font-semibold tracking-wider text-[#414941] uppercase">
+              ADMIN PANEL
+            </span>
           </div>
         </div>
 

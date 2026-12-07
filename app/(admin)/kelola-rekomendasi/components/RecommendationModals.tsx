@@ -42,37 +42,24 @@ export function AddRecommendedStoreModal({
   onClose,
   onSubmit,
 }: StoreModalProps) {
-  const [search, setSearch] = useState("");
   const [selectedStoreId, setSelectedStoreId] = useState<number>(0);
-  const [sortOrder, setSortOrder] = useState<number>(nextSortOrder);
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState("");
 
   const availableStores = useMemo(
-    () =>
-      storeOptions.filter(
-        (store) =>
-          !existingStoreIds.has(store.id) &&
-          (store.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-            store.categoryName
-              .toLowerCase()
-              .includes(search.trim().toLowerCase()) ||
-            store.zone.toLowerCase().includes(search.trim().toLowerCase())),
-      ),
-    [storeOptions, existingStoreIds, search],
+    () => storeOptions.filter((store) => !existingStoreIds.has(store.id)),
+    [storeOptions, existingStoreIds],
   );
 
   useEffect(() => {
     if (!open) return;
-    setSearch("");
-    setSortOrder(nextSortOrder);
     setIsActive(true);
     setError("");
     const firstAvailable = storeOptions.find(
       (store) => !existingStoreIds.has(store.id),
     );
     setSelectedStoreId(firstAvailable?.id ?? 0);
-  }, [open, nextSortOrder, storeOptions, existingStoreIds]);
+  }, [open, storeOptions, existingStoreIds]);
 
   if (!open) return null;
 
@@ -85,7 +72,7 @@ export function AddRecommendedStoreModal({
     setError("");
     await onSubmit({
       storeId: selectedStoreId,
-      sortOrder: Math.max(1, sortOrder || 1),
+      sortOrder: Math.max(1, nextSortOrder || 1),
       isActive,
     });
   }
@@ -105,7 +92,7 @@ export function AddRecommendedStoreModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-[#6a715b] transition hover:bg-[#f2f7e6]"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-xs text-[#6a715b] transition hover:bg-[#f2f7e6]"
             aria-label="Tutup modal"
           >
             <i className="fa-solid fa-xmark" />
@@ -121,29 +108,16 @@ export function AddRecommendedStoreModal({
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
-              Cari Toko di Database
-            </label>
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama toko, blok kios, atau kategori..."
-              className="w-full rounded-xl border border-[#d4e0b8] bg-[#fafcf5] px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
               Pilih Toko
             </label>
             <select
               value={selectedStoreId}
               onChange={(event) => setSelectedStoreId(Number(event.target.value))}
-              className="w-full rounded-xl border border-[#d4e0b8] bg-white px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
+              className="h-9 w-full rounded-xl border border-[#d4e0b8] bg-white px-3 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
             >
               {availableStores.length === 0 ? (
                 <option value={0}>
-                  Semua toko sudah masuk daftar atau tidak ditemukan
+                  Semua toko sudah masuk daftar rekomendasi
                 </option>
               ) : (
                 availableStores.map((store) => (
@@ -155,48 +129,31 @@ export function AddRecommendedStoreModal({
             </select>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
-                Urutan Tampil
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={sortOrder}
-                onChange={(event) => setSortOrder(Number(event.target.value))}
-                className="w-full rounded-xl border border-[#d4e0b8] bg-white px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-col justify-end">
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#d4e0b8] bg-[#f8fbef] px-3 py-2">
-                <span className="text-[11px] font-semibold text-[#3f4b2c]">
-                  Tampilkan Langsung di Mobile
-                </span>
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(event) => setIsActive(event.target.checked)}
-                  className="h-3.5 w-3.5 accent-[#4B6515]"
-                />
-              </label>
-            </div>
-          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#d4e0b8] bg-[#f8fbef] px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#3f4b2c]">
+              Tampilkan Langsung di Mobile
+            </span>
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(event) => setIsActive(event.target.checked)}
+              className="h-4 w-4 accent-[#4B6515]"
+            />
+          </label>
 
           <div className="flex items-center justify-end gap-2 border-t border-[#edf3df] pt-3.5">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-[#d5dec0] px-4 py-2 text-xs font-semibold text-[#594045] transition hover:bg-[#f5f8ee]"
+              className="h-9 cursor-pointer rounded-xl border border-[#d5dec0] px-4 text-xs font-semibold text-[#594045] transition hover:bg-[#f5f8ee]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting || !selectedStoreId}
-              className="rounded-xl bg-[#4B6515] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#3e5411] disabled:opacity-50"
+              className="h-9 cursor-pointer rounded-xl bg-[#4B6515] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#3e5411] disabled:opacity-50"
             >
               {submitting ? "Menyimpan..." : "Simpan Rekomendasi"}
             </button>
@@ -238,37 +195,25 @@ export function ProductRecommendationModal({
   onClose,
   onSubmit,
 }: ProductModalProps) {
-  const [search, setSearch] = useState("");
   const [selectedProductId, setSelectedProductId] = useState<number>(0);
   const [badgeLabel, setBadgeLabel] = useState<string>("WAJIB COBA");
   const [shortDescription, setShortDescription] = useState<string>("");
-  const [sortOrder, setSortOrder] = useState<number>(nextSortOrder);
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState("");
 
   const availableProducts = useMemo(
-    () =>
-      productOptions.filter(
-        (product) =>
-          !existingProductIds.has(product.id) &&
-          (product.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-            product.storeName
-              .toLowerCase()
-              .includes(search.trim().toLowerCase())),
-      ),
-    [productOptions, existingProductIds, search],
+    () => productOptions.filter((product) => !existingProductIds.has(product.id)),
+    [productOptions, existingProductIds],
   );
 
   useEffect(() => {
     if (!open) return;
     setError("");
-    setSearch("");
 
     if (editingItem) {
       setSelectedProductId(editingItem.productId);
       setBadgeLabel(editingItem.badgeLabel || "WAJIB COBA");
       setShortDescription(editingItem.shortDescription || "");
-      setSortOrder(editingItem.sortOrder);
       setIsActive(editingItem.isActive);
       return;
     }
@@ -279,9 +224,8 @@ export function ProductRecommendationModal({
     setSelectedProductId(firstAvailable?.id ?? 0);
     setBadgeLabel(section === "curated" ? "WAJIB COBA" : "TERLARIS");
     setShortDescription(firstAvailable?.description ?? "");
-    setSortOrder(nextSortOrder);
     setIsActive(true);
-  }, [open, editingItem, section, nextSortOrder, productOptions, existingProductIds]);
+  }, [open, editingItem, section, productOptions, existingProductIds]);
 
   if (!open) return null;
 
@@ -310,7 +254,7 @@ export function ProductRecommendationModal({
       section,
       badgeLabel: badgeLabel.trim().toUpperCase(),
       shortDescription: shortDescription.trim(),
-      sortOrder: Math.max(1, sortOrder || 1),
+      sortOrder: editingItem ? editingItem.sortOrder : Math.max(1, nextSortOrder || 1),
       isActive,
     });
   }
@@ -336,7 +280,7 @@ export function ProductRecommendationModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-xs text-[#6a715b] transition hover:bg-[#f2f7e6]"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-xs text-[#6a715b] transition hover:bg-[#f2f7e6]"
             aria-label="Tutup modal"
           >
             <i className="fa-solid fa-xmark" />
@@ -360,46 +304,31 @@ export function ProductRecommendationModal({
               </p>
             </div>
           ) : (
-            <>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
-                  Cari Produk di Database
-                </label>
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Cari nama produk atau nama toko..."
-                  className="w-full rounded-xl border border-[#d4e0b8] bg-[#fafcf5] px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
-                  Pilih Produk
-                </label>
-                <select
-                  value={selectedProductId}
-                  onChange={(event) =>
-                    handleProductChange(Number(event.target.value))
-                  }
-                  className="w-full rounded-xl border border-[#d4e0b8] bg-white px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
-                >
-                  {availableProducts.length === 0 ? (
-                    <option value={0}>
-                      Semua produk sudah ditambahkan atau tidak ditemukan
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
+                Pilih Produk
+              </label>
+              <select
+                value={selectedProductId}
+                onChange={(event) =>
+                  handleProductChange(Number(event.target.value))
+                }
+                className="h-9 w-full rounded-xl border border-[#d4e0b8] bg-white px-3 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
+              >
+                {availableProducts.length === 0 ? (
+                  <option value={0}>
+                    Semua produk sudah ditambahkan ke daftar ini
+                  </option>
+                ) : (
+                  availableProducts.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.name} — {product.storeName} (
+                      {formatRupiah(product.price)})
                     </option>
-                  ) : (
-                    availableProducts.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.name} — {product.storeName} (
-                        {formatRupiah(product.price)})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-            </>
+                  ))
+                )}
+              </select>
+            </div>
           )}
 
           {isCurated ? (
@@ -413,7 +342,7 @@ export function ProductRecommendationModal({
                   value={badgeLabel}
                   onChange={(event) => setBadgeLabel(event.target.value)}
                   placeholder="Contoh: WAJIB COBA"
-                  className="w-full rounded-xl border border-[#d4e0b8] bg-white px-3 py-2 text-xs font-semibold text-[#2d361d] uppercase focus:border-[#4B6515] focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-[#d4e0b8] bg-white px-3 text-xs font-semibold text-[#2d361d] uppercase focus:border-[#4B6515] focus:outline-none"
                 />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {CURATED_BADGE_PRESETS.map((preset) => (
@@ -421,7 +350,7 @@ export function ProductRecommendationModal({
                       key={preset}
                       type="button"
                       onClick={() => setBadgeLabel(preset)}
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
                         badgeLabel.toUpperCase() === preset
                           ? "bg-[#FBBF24] text-[#4B6515]"
                           : "bg-[#f1f6e4] text-[#4B6515] hover:bg-[#dcebb8]"
@@ -448,48 +377,31 @@ export function ProductRecommendationModal({
             </>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-[#3f4b2c]">
-                Urutan Tampil
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={sortOrder}
-                onChange={(event) => setSortOrder(Number(event.target.value))}
-                className="w-full rounded-xl border border-[#d4e0b8] bg-white px-3 py-2 text-xs text-[#2d361d] focus:border-[#4B6515] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-col justify-end">
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#d4e0b8] bg-[#f8fbef] px-3 py-2">
-                <span className="text-[11px] font-semibold text-[#3f4b2c]">
-                  Tampilkan Langsung di Mobile
-                </span>
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(event) => setIsActive(event.target.checked)}
-                  className="h-3.5 w-3.5 accent-[#4B6515]"
-                />
-              </label>
-            </div>
-          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#d4e0b8] bg-[#f8fbef] px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#3f4b2c]">
+              Tampilkan Langsung di Mobile
+            </span>
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(event) => setIsActive(event.target.checked)}
+              className="h-4 w-4 accent-[#4B6515]"
+            />
+          </label>
 
           <div className="flex items-center justify-end gap-2 border-t border-[#edf3df] pt-3.5">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-[#d5dec0] px-4 py-2 text-xs font-semibold text-[#594045] transition hover:bg-[#f5f8ee]"
+              className="h-9 cursor-pointer rounded-xl border border-[#d5dec0] px-4 text-xs font-semibold text-[#594045] transition hover:bg-[#f5f8ee]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting || (!editingItem && !selectedProductId)}
-              className="rounded-xl bg-[#4B6515] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#3e5411] disabled:opacity-50"
+              className="h-9 cursor-pointer rounded-xl bg-[#4B6515] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#3e5411] disabled:opacity-50"
             >
               {submitting ? "Menyimpan..." : "Simpan Rekomendasi"}
             </button>
