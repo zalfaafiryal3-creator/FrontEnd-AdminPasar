@@ -133,63 +133,67 @@ export default function Pengguna() {
 
   return (
     <AdminLayout activePage="users" label="Admin Pengguna">
-      <main className="user-management flex min-h-[calc(100vh-58px)] w-full min-w-0 flex-col px-6 pt-[17px] pb-[18px] text-[#594045] max-[760px]:px-4 max-[560px]:px-3">
-        <div className="mb-2 text-[9px] font-semibold tracking-[0.12em] text-[#74666a]">
-          ADMIN PANEL &nbsp;›&nbsp; PENGGUNA
+      <main className="user-management flex min-h-[calc(100vh-64px)] w-full max-w-full min-w-0 flex-col p-8 text-[#181D1A] max-[760px]:p-4">
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">PENGGUNA</span>
         </div>
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="mb-1 text-[21px] font-bold leading-[1.3] text-[#594045] max-[760px]:text-[19px] max-[560px]:text-[17px]">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl min-w-0">
+            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
               Kelola Pengguna Admin
             </h1>
-            <p className="m-0 text-xs leading-relaxed text-[#74666a]">
-              Manajemen data akun, peran akses, dan status akun di Pasar Oro-Oro Dowo (tersinkron dengan database MySQL).
+            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
+              Manajemen data akun, peran akses, dan status akun di Pasar Oro-Oro Dowo yang tersinkron dengan database Supabase.
             </p>
           </div>
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[9px] border-0 bg-[#4b6515] px-4 py-2 text-[11px] font-semibold text-white hover:bg-[#3e5510]"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#4B6515] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#3e5510]"
           >
             <i className="fa-solid fa-plus" /> Tambah Pengguna Baru
           </button>
         </div>
 
-        <section className="mb-4 grid grid-cols-2 gap-3 max-[560px]:grid-cols-1">
-          <article className="flex items-center justify-between rounded-2xl border border-[#c2dc80]/60 bg-[#edf5d7] p-4 shadow-sm">
+        <section className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <article className="flex items-start justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
             <div className="flex flex-col gap-1">
-              <span className="text-[9px] font-bold tracking-wide text-[#4b6515]">TOTAL PENGGUNA TERDAFTAR</span>
-              <strong className="text-xl">{users.length}</strong>
-              <small className="text-[10px] text-[#74666a]">Pengguna</small>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#414941]">TOTAL PENGGUNA TERDAFTAR</span>
+              <strong className="mt-1 text-3xl font-bold leading-tight text-[#181D1A]">{users.length}</strong>
+              <small className="mt-2 text-xs font-medium text-[#414941]">Pengguna</small>
             </div>
-            <i className="fa-solid fa-users text-lg text-[#4b6515]" />
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
+              <i className="fa-solid fa-users" />
+            </span>
           </article>
-          <article className="flex items-center justify-between rounded-2xl border border-[#fbbf24]/40 bg-[#fff0c2] p-4 shadow-sm">
+          <article className="flex items-start justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
             <div className="flex flex-col gap-1">
-              <span className="text-[9px] font-bold tracking-wide text-[#4b6515]">PENGGUNA AKTIF</span>
-              <strong className="text-xl">{activeCount}</strong>
-              <small className="text-[10px] text-[#74666a]">Akun Aktif</small>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#414941]">PENGGUNA AKTIF</span>
+              <strong className="mt-1 text-3xl font-bold leading-tight text-[#181D1A]">{activeCount}</strong>
+              <small className="mt-2 text-xs font-medium text-[#414941]">Akun Aktif</small>
             </div>
-            <i className="fa-solid fa-bolt text-lg text-[#4b6515]" />
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-lg text-[#F59E0B]">
+              <i className="fa-solid fa-bolt" />
+            </span>
           </article>
         </section>
 
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-[#c2dc80]/80 bg-white px-3 text-xs text-[#74666a]">
-            <i className="fa-solid fa-magnifying-glass" />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2.5 rounded-lg border border-[#DFE4DF] bg-white px-3.5 text-xs text-[#414941]">
+            <i className="fa-solid fa-magnifying-glass text-[#4B6515]" />
             <input
               type="search"
               placeholder="Cari nama atau email pengguna..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-full w-full border-0 bg-transparent text-xs text-[#594045] outline-none"
+              className="h-full w-full border-0 bg-transparent text-xs text-[#181D1A] outline-none"
             />
           </label>
           <select
             aria-label="Filter peran"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-9 rounded-lg border border-[#c2dc80]/80 bg-white px-3 text-xs text-[#594045]"
+            className="h-10 rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181D1A]"
           >
             <option value="Semua Peran">Semua Peran</option>
             <option value="Admin">Admin</option>
@@ -199,7 +203,7 @@ export default function Pengguna() {
             aria-label="Filter status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-lg border border-[#c2dc80]/80 bg-white px-3 text-xs text-[#594045]"
+            className="h-10 rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181D1A]"
           >
             <option value="Semua Status">Semua Status</option>
             <option value="Aktif">Aktif</option>
@@ -208,24 +212,24 @@ export default function Pengguna() {
         </div>
 
         {errorMessage && (
-          <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+          <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-[#BA1A1A]" role="alert">
             {errorMessage}
           </p>
         )}
 
-        <div className="overflow-x-auto rounded-2xl border border-[#c2dc80]/70 bg-[#fbfcf7] shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-[#DFE4DF] bg-white shadow-sm">
           <table className="user-table w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#c2dc80]/60 bg-[#edf5d7] text-[10px] font-bold tracking-wide text-[#4b6515]">
-                <th className="w-10 p-3">
+              <tr className="h-12 border-b border-[#DFE4DF] bg-[#C2DC80]/50 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+                <th className="w-12 px-4 py-3.5">
                   <span className="sr-only">Pilih</span>
                 </th>
-                <th className="p-3">PENGGUNA</th>
-                <th className="p-3">EMAIL</th>
-                <th className="p-3">NO. WHATSAPP</th>
-                <th className="p-3">PERAN</th>
-                <th className="p-3">STATUS AKUN</th>
-                <th className="p-3 text-right">AKSI</th>
+                <th className="px-4 py-3.5">PENGGUNA</th>
+                <th className="px-4 py-3.5">EMAIL</th>
+                <th className="px-4 py-3.5">NO. WHATSAPP</th>
+                <th className="px-4 py-3.5">PERAN</th>
+                <th className="px-4 py-3.5">STATUS AKUN</th>
+                <th className="px-4 py-3.5 text-right">AKSI</th>
               </tr>
             </thead>
             <tbody>
@@ -243,48 +247,48 @@ export default function Pengguna() {
                 </tr>
               ) : (
                 visibleUsers.map((user) => (
-                  <tr key={user.id} className="border-b border-[#c2dc80]/30 hover:bg-[#f3f7e8]/60">
-                    <td className="p-3">
+                  <tr key={user.id} className="border-b border-[#DFE4DF] hover:bg-[#F6FBF5]">
+                    <td className="px-4 py-3.5">
                       <input
                         type="checkbox"
                         checked={selectedIds.has(user.id)}
                         onChange={() => toggleSelection(user.id)}
                         aria-label={`Pilih ${user.name}`}
-                        className="size-3.5 accent-[#4b6515]"
+                        className="h-4 w-4 accent-[#4B6515]"
                       />
                     </td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-xl bg-[#f8e49f] text-[#4b6515]">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-sm text-[#4B6515]">
                           <i className="fa-solid fa-user" />
                         </span>
                         <div>
-                          <strong className="block text-[11px] text-[#594045]">{user.name}</strong>
-                          <small className="text-[9px] text-[#74666a]">ID: USR-{String(user.id).padStart(4, "0")}</small>
+                          <strong className="block text-xs font-bold text-[#181D1A]">{user.name}</strong>
+                          <small className="text-[11px] text-[#414941]">ID: USR-{String(user.id).padStart(4, "0")}</small>
                         </div>
                       </div>
                     </td>
-                    <td className="p-3 text-[11px]">{user.email}</td>
-                    <td className="p-3 text-[11px]">{user.phone || "-"}</td>
-                    <td className="p-3 text-[11px] font-semibold">
+                    <td className="px-4 py-3.5 text-xs text-[#181D1A]">{user.email}</td>
+                    <td className="px-4 py-3.5 text-xs text-[#414941]">{user.phone || "-"}</td>
+                    <td className="px-4 py-3.5 text-xs font-semibold text-[#181D1A]">
                       {user.role === "admin" ? "Admin" : "Penjual"}
                     </td>
-                    <td className="p-3">
+                    <td className="px-4 py-3.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[9px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
                           user.status === "Aktif"
-                            ? "bg-[#d9eaae] text-[#315e20]"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-[#DCFCE7] text-[#166534]"
+                            : "bg-[#FEE2E2] text-[#BA1A1A]"
                         }`}
                       >
                         <i className="fa-solid fa-circle text-[6px]" /> {user.status}
                       </span>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="px-4 py-3.5 text-right">
                       <button
                         type="button"
                         onClick={() => openEditModal(user)}
-                        className="rounded-lg border border-[#c2dc80] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#4b6515] hover:bg-[#edf5d7]"
+                        className="h-8 cursor-pointer rounded-lg border border-[#C2DC80] bg-white px-3 text-xs font-semibold text-[#4B6515] hover:bg-[#F6FBF5]"
                       >
                         Edit
                       </button>

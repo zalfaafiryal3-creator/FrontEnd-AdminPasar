@@ -226,12 +226,19 @@ export default function ManagementTable<TCustomData = RecordEntry>({
   }
 
   return (
-    <main className={`management-view min-h-full min-w-0 px-3 py-3 md:px-5 ${config.className || ""}`}>
-      {config.breadcrumb && <div className="page-breadcrumb mb-3 text-[8px] font-semibold tracking-wider text-[#65714f]">ADMIN PANEL &nbsp;›&nbsp; {config.breadcrumb}</div>}
-      <div className="page-heading mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1"><h1 className="text-base leading-snug font-bold text-[#222a21] md:text-lg">{config.title}</h1><p className="mt-1 max-w-4xl text-[10px] leading-relaxed text-[#66705e] md:text-xs">{config.description}</p></div>
+    <main className={`management-view min-h-full w-full max-w-full min-w-0 p-8 text-[#181D1A] max-[760px]:p-4 ${config.className || ""}`}>
+      {config.breadcrumb && (
+        <div className="page-breadcrumb mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">{config.breadcrumb}</span>
+        </div>
+      )}
+      <div className="page-heading mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-3xl min-w-0 flex-1">
+          <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">{config.title}</h1>
+          <p className="mt-1.5 mb-0 text-sm text-[#414941]">{config.description}</p>
+        </div>
         <button
-          className="add-button inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#ffb91b] px-3 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#eba900] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#496d2e]"
+          className="add-button inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#FBBF24] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515] disabled:cursor-not-allowed disabled:opacity-50"
           type="button"
           disabled={remoteData?.canAdd === false || remoteData?.isMutating}
           title={remoteData?.canAdd === false
@@ -251,125 +258,208 @@ export default function ManagementTable<TCustomData = RecordEntry>({
           <i className="fa-solid fa-plus" /> {config.addLabel}
         </button>
       </div>
-      {config.summary && <section className="management-summary mb-3 grid grid-cols-2 gap-2 md:grid-cols-3" aria-label="Ringkasan">{config.summary.map((metric) => <article className={`summary-card flex min-h-[86px] items-center justify-between gap-3 rounded-xl border border-[#e7ecd9] bg-white p-3 shadow-[0_2px_8px_rgba(47,67,30,0.04)] ${metric.tone === "amber" ? "border-[#e7ecd9] bg-white" : ""}`} key={metric.label}><div className="flex min-w-0 flex-col"><span className="text-[9px] font-medium tracking-wide text-[#66705e]">{metric.label}</span><strong className="text-xl font-bold leading-tight text-[#222a21]">{metric.value}</strong><small className="text-[8px] text-[#66705e]">{metric.detail}</small>{metric.progress !== undefined && <div className="mt-1 flex items-center gap-1.5"><span className="h-1 w-20 overflow-hidden rounded-full bg-[#e7ecd9]"><span className="block h-full rounded-full bg-[#7d9d43]" style={{ width: `${Math.min(100, Math.max(0, metric.progress))}%` }} /></span><small className="text-[7px] text-[#66705e]">{Math.round(metric.progress)}%</small></div>}</div><span className={`summary-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg ${metric.tone === "amber" ? "bg-[#fff0c7] text-[#d99a00]" : "bg-[#e7f0d0] text-[#496d2e]"}`}><i className={`fa-solid ${metric.icon} text-sm`} aria-hidden="true" /></span></article>)}</section>}
-      {mutationError && <p className="mb-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">{mutationError}</p>}
-      <div className="management-toolbar mb-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#e7ecd9] bg-white p-2 shadow-[0_2px_8px_rgba(47,67,30,0.04)]">
-        <label className="filter-bar flex h-9 min-w-[170px] flex-[1.4] items-center gap-2 rounded-lg border border-[#e2e6dd] bg-white px-3 text-[#61744b]"><i className="fa-solid fa-magnifying-glass text-[10px]" /><input className="w-full min-w-0 bg-transparent text-[10px] text-[#37412e] outline-none placeholder:text-[#8a9082]" type="search" placeholder={config.searchPlaceholder} aria-label={config.searchLabel} value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-        {config.filters?.map((filter) => {
-          const selectedValue = filters[filter.field];
-          const selectedLabel = selectedValue || filter.label;
+      {config.summary && (
+        <section className="management-summary mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Ringkasan">
+          {config.summary.map((metric) => (
+            <article className="summary-card flex items-start justify-between gap-3 rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm" key={metric.label}>
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#414941]">{metric.label}</span>
+                <strong className="mt-1.5 text-3xl font-bold leading-tight text-[#181D1A]">{metric.value}</strong>
+                <small className="mt-2 text-xs font-medium text-[#414941]">{metric.detail}</small>
+                {metric.progress !== undefined && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="h-1.5 w-24 overflow-hidden rounded-full bg-[#EBEFEA]">
+                      <span className="block h-full rounded-full bg-[#4B6515]" style={{ width: `${Math.min(100, Math.max(0, metric.progress))}%` }} />
+                    </span>
+                    <small className="text-[11px] font-medium text-[#414941]">{Math.round(metric.progress)}%</small>
+                  </div>
+                )}
+              </div>
+              <span className={`summary-icon grid h-11 w-11 shrink-0 place-items-center rounded-xl ${metric.tone === "amber" ? "bg-[#FBBF24]/30 text-[#F59E0B]" : "bg-[#C2DC80]/40 text-[#4B6515]"}`}>
+                <i className={`fa-solid ${metric.icon} text-lg`} aria-hidden="true" />
+              </span>
+            </article>
+          ))}
+        </section>
+      )}
+      {mutationError && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-[#BA1A1A]" role="alert">{mutationError}</p>}
+      <div className="overflow-hidden rounded-xl border border-[#DFE4DF] bg-white shadow-sm">
+        <div className="management-toolbar flex flex-wrap items-center gap-3 bg-[#C2DC80]/50 p-5">
+          <label className="filter-bar flex h-10 min-w-[220px] flex-[1.4] items-center gap-2.5 rounded-full border border-[#DFE4DF] bg-white px-4 text-[#414941] focus-within:ring-2 focus-within:ring-[#4B6515]/30">
+            <i className="fa-solid fa-magnifying-glass text-xs text-[#4B6515]" />
+            <input className="w-full min-w-0 bg-transparent text-xs font-medium text-[#181D1A] outline-none placeholder:text-[#6B7280]" type="search" placeholder={config.searchPlaceholder} aria-label={config.searchLabel} value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          {config.filters?.map((filter) => {
+            const selectedValue = filters[filter.field];
+            const selectedLabel = selectedValue || filter.label;
 
-          return (
-            <div className="table-filter relative" key={filter.field}>
-              <span className="sr-only">{filter.label}</span>
-              <button
-                type="button"
-                className="flex h-9 min-w-[130px] max-w-full items-center justify-between gap-3 rounded-lg border border-[#e2e6dd] bg-white px-3 text-left text-[10px] font-medium text-[#344625] transition-colors hover:border-[#8cb05f] focus:border-[#6d8f41] focus:outline-none focus:ring-2 focus:ring-[#dfecc4]"
-                onClick={() => setOpenFilters((current) => ({ ...current, [filter.field]: !current[filter.field] }))}
-              >
-                <span className="truncate">{selectedLabel}</span>
-                <i className="fa-solid fa-chevron-down text-[9px] text-[#5a7a39]" aria-hidden="true" />
-              </button>
+            return (
+              <div className="table-filter relative" key={filter.field}>
+                <span className="sr-only">{filter.label}</span>
+                <button
+                  type="button"
+                  className="flex h-10 min-w-[150px] max-w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-left text-xs font-semibold text-[#181D1A] transition-colors hover:border-[#4B6515] focus:outline-2 focus:outline-[#4B6515]"
+                  onClick={() => setOpenFilters((current) => ({ ...current, [filter.field]: !current[filter.field] }))}
+                >
+                  <span className="truncate">{selectedLabel}</span>
+                  <i className="fa-solid fa-chevron-down text-[10px] text-[#4B6515]" aria-hidden="true" />
+                </button>
 
-              {openFilters[filter.field] && (
-                <div className="absolute left-0 right-0 z-20 mt-2 overflow-hidden rounded-xl border border-[#dfe7cc] bg-[#f9faf5] shadow-[0_12px_30px_rgba(57,79,39,0.12)]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilters((current) => ({ ...current, [filter.field]: "" }));
-                      setOpenFilters((current) => ({ ...current, [filter.field]: false }));
-                    }}
-                    className={`flex w-full items-center justify-between px-4 py-3 text-left text-[10px] font-medium transition ${!selectedValue ? "bg-[#d9ebba] text-[#2d4b1a]" : "text-[#4d5b43] hover:bg-[#eef5df]"}`}
-                  >
-                    <span>{filter.label}</span>
-                    {!selectedValue && <i className="fa-solid fa-check text-[9px]" aria-hidden="true" />}
-                  </button>
-                  {filter.options.map((option) => (
+                {openFilters[filter.field] && (
+                  <div className="absolute left-0 right-0 z-20 mt-2 overflow-hidden rounded-xl border border-[#DFE4DF] bg-white shadow-lg">
                     <button
-                      key={option}
                       type="button"
                       onClick={() => {
-                        setFilters((current) => ({ ...current, [filter.field]: option }));
+                        setFilters((current) => ({ ...current, [filter.field]: "" }));
                         setOpenFilters((current) => ({ ...current, [filter.field]: false }));
                       }}
-                      className={`flex w-full items-center justify-between px-4 py-3 text-left text-[10px] font-medium transition ${selectedValue === option ? "bg-[#d9ebba] text-[#2d4b1a]" : "text-[#4d5b43] hover:bg-[#eef5df]"}`}
+                      className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-medium transition ${!selectedValue ? "bg-[#C2DC80]/40 text-[#204E2B]" : "text-[#414941] hover:bg-[#F6FBF5]"}`}
                     >
-                      <span>{option}</span>
-                      {selectedValue === option && <i className="fa-solid fa-check text-[9px]" aria-hidden="true" />}
+                      <span>{filter.label}</span>
+                      {!selectedValue && <i className="fa-solid fa-check text-[10px]" aria-hidden="true" />}
                     </button>
-                  ))}
+                    {filter.options.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => {
+                          setFilters((current) => ({ ...current, [filter.field]: option }));
+                          setOpenFilters((current) => ({ ...current, [filter.field]: false }));
+                        }}
+                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-medium transition ${selectedValue === option ? "bg-[#C2DC80]/40 text-[#204E2B]" : "text-[#414941] hover:bg-[#F6FBF5]"}`}
+                      >
+                        <span>{option}</span>
+                        {selectedValue === option && <i className="fa-solid fa-check text-[10px]" aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {config.additionalFilter && (
+            <div className="relative">
+              <button
+                className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${additionalFilterEnabled ? "border-[#4B6515] bg-[#4B6515] text-white" : "border-[#DFE4DF] bg-white text-[#181D1A] hover:bg-[#F6FBF5]"}`}
+                type="button"
+                aria-expanded={isAdditionalFilterOpen}
+                onClick={() => setIsAdditionalFilterOpen((open) => !open)}
+              >
+                <i className="fa-solid fa-sliders" aria-hidden="true" /> Filter Tambahan
+              </button>
+              {isAdditionalFilterOpen && (
+                <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-[#DFE4DF] bg-white p-3.5 shadow-lg">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#181D1A]">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#4B6515]"
+                      checked={additionalFilterEnabled}
+                      onChange={(event) => setAdditionalFilterEnabled(event.target.checked)}
+                    />
+                    {config.additionalFilter.label}
+                  </label>
                 </div>
               )}
             </div>
-          );
-        })}
-        {config.additionalFilter && <div className="relative">
-          <button
-            className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-medium transition-colors ${additionalFilterEnabled ? "border-[#9dbb68] bg-[#edf5d7] text-[#315e20]" : "border-[#e2e6dd] bg-white text-[#344625] hover:bg-[#f7f9f2]"}`}
-            type="button"
-            aria-expanded={isAdditionalFilterOpen}
-            onClick={() => setIsAdditionalFilterOpen((open) => !open)}
-          >
-            <i className="fa-solid fa-filter" aria-hidden="true" /> Filter Tambahan
-          </button>
-          {isAdditionalFilterOpen && <div className="absolute right-0 z-20 mt-2 w-52 rounded-lg border border-[#e2e6dd] bg-white p-3 shadow-lg">
-            <label className="flex cursor-pointer items-center gap-2 text-[10px] text-[#344625]">
-              <input
-                type="checkbox"
-                className="accent-[#496d2e]"
-                checked={additionalFilterEnabled}
-                onChange={(event) => setAdditionalFilterEnabled(event.target.checked)}
-              />
-              {config.additionalFilter.label}
-            </label>
-          </div>}
-        </div>}
-        {config.selectable && <button className="table-filter-action grid h-9 w-9 place-items-center rounded-lg border border-[#e2e6dd] bg-white text-[#526344] hover:bg-[#edf5d7]" type="button" onClick={() => { setSearch(""); setFilters({}); setAdditionalFilterEnabled(false); }} aria-label="Atur ulang filter"><i className="fa-solid fa-rotate-right" aria-hidden="true" /><span className="sr-only">Reset filter</span></button>}
-      </div>
-      <div className="table-shell overflow-x-auto rounded-xl border border-[#e7ecd9] bg-white shadow-[0_2px_8px_rgba(47,67,30,0.04)]">
-        <table className={`data-table w-full border-collapse text-left text-[9px] md:text-[10px] [&_tbody_td]:px-2 [&_tbody_td]:py-2 [&_tbody_td]:align-middle [&_tbody_td]:text-[#394432] [&_tbody_tr:last-child]:border-b-0 ${config.tableClass}`}>
-          <thead className="bg-[#f2f7e5] text-[#4b6734]"><tr>{config.selectable && <th className="selection-column px-2 py-2"><input type="checkbox" className="accent-[#496d2e]" aria-label="Pilih semua data yang dapat dikelola" checked={selectableVisibleRecords.length > 0 && selectableVisibleRecords.every((record) => selectedIds.has(record.id))} onChange={(event) => setSelectedIds((current) => { const next = new Set(current); selectableVisibleRecords.forEach((record) => event.target.checked ? next.add(record.id) : next.delete(record.id)); return next; })} /></th>}{config.columns.map((column: string) => <th className="whitespace-nowrap px-2 py-2 font-semibold" key={column}>{column}</th>)}</tr></thead>
-          <tbody>
-              {visibleRecords.map((record) => {
-                const canSelect = isSelectableRecord(record);
-                return (
-                  <tr key={record.id} className={`border-t border-[#edf1e7] ${config.selectable && canSelect ? "cursor-pointer hover:bg-[#f6f9ef] focus-visible:outline-2 focus-visible:outline-[#496d2e]" : "hover:bg-[#fbfcf7]"} ${selectedIds.has(record.id) ? "selected-promo bg-[#f2f7e5]" : ""}`} tabIndex={config.selectable && canSelect ? 0 : undefined} /* aria-selected removed for accessibility */ onClick={config.selectable && canSelect ? () => toggleSelection(record.id) : undefined} onKeyDown={config.selectable && canSelect ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      toggleSelection(record.id);
-                    }
-                  } : undefined}>
-                    {config.selectable && <td className="selection-column px-2 py-2"><input type="checkbox" className="accent-[#496d2e]" aria-label={`Pilih ${record.name || record.store || record.id}`} checked={selectedIds.has(record.id)} disabled={!canSelect} onChange={() => toggleSelection(record.id)} onClick={(event) => event.stopPropagation()} /></td>}
-                    {config.renderRecord(record, {
-                      onEdit: remoteData?.onEditRecord ? () => remoteData.onEditRecord?.(record) : undefined,
-                      onDelete: remoteData?.onDeleteRecord ? () => remoteData.onDeleteRecord?.(record) : undefined,
-                      isBusy: Boolean(remoteData?.isMutating),
-                      isProtected: !canSelect,
-                    })}
-                  </tr>
-                );
-              })}
-            {!visibleRecords.length && (
+          )}
+          {config.selectable && (
+            <button
+              className="table-filter-action grid h-10 w-10 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-xs text-[#414941] hover:bg-[#F6FBF5]"
+              type="button"
+              onClick={() => { setSearch(""); setFilters({}); setAdditionalFilterEnabled(false); }}
+              aria-label="Atur ulang filter"
+            >
+              <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+              <span className="sr-only">Reset filter</span>
+            </button>
+          )}
+        </div>
+        <div className="table-shell overflow-x-auto">
+          <table className={`data-table w-full border-collapse text-left text-xs [&_tbody_td]:px-4 [&_tbody_td]:py-3.5 [&_tbody_td]:align-middle [&_tbody_td]:text-[#181D1A] [&_tbody_tr:last-child]:border-b-0 ${config.tableClass}`}>
+            <thead className="h-12 border-y border-[#DFE4DF] bg-[#C2DC80]/50 text-[#414941]">
               <tr>
-                <td
-                  className="empty-table px-3 py-8 text-center text-[#66705e]"
-                  colSpan={config.columns.length + (config.selectable ? 1 : 0)}
-                  role={remoteData?.isLoading || remoteData?.error ? "status" : undefined}
-                >
-                  {remoteData?.isLoading
-                    ? "Memuat data..."
-                    : remoteData?.error
-                      ? remoteData.error
-                      : records.length === 0
-                        ? remoteData?.emptyMessage ?? "Data tidak ditemukan."
-                        : "Data tidak ditemukan."}
-                </td>
+                {config.selectable && (
+                  <th className="selection-column w-12 px-4 py-3.5 text-center">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#4B6515]"
+                      aria-label="Pilih semua data yang dapat dikelola"
+                      checked={selectableVisibleRecords.length > 0 && selectableVisibleRecords.every((record) => selectedIds.has(record.id))}
+                      onChange={(event) => setSelectedIds((current) => { const next = new Set(current); selectableVisibleRecords.forEach((record) => event.target.checked ? next.add(record.id) : next.delete(record.id)); return next; })}
+                    />
+                  </th>
+                )}
+                {config.columns.map((column: string) => (
+                  <th className="whitespace-nowrap px-4 py-3.5 text-[11px] font-semibold uppercase tracking-wider" key={column}>
+                    {column}
+                  </th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+                {visibleRecords.map((record) => {
+                  const canSelect = isSelectableRecord(record);
+                  return (
+                    <tr key={record.id} className={`border-t border-[#DFE4DF] ${config.selectable && canSelect ? "cursor-pointer hover:bg-[#F6FBF5] focus-visible:outline-2 focus-visible:outline-[#4B6515]" : "hover:bg-[#F6FBF5]"} ${selectedIds.has(record.id) ? "selected-promo bg-[#F6FBF5]" : ""}`} tabIndex={config.selectable && canSelect ? 0 : undefined} onClick={config.selectable && canSelect ? () => toggleSelection(record.id) : undefined} onKeyDown={config.selectable && canSelect ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        toggleSelection(record.id);
+                      }
+                    } : undefined}>
+                      {config.selectable && <td className="selection-column px-4 py-3.5 text-center"><input type="checkbox" className="h-4 w-4 accent-[#4B6515]" aria-label={`Pilih ${record.name || record.store || record.id}`} checked={selectedIds.has(record.id)} disabled={!canSelect} onChange={() => toggleSelection(record.id)} onClick={(event) => event.stopPropagation()} /></td>}
+                      {config.renderRecord(record, {
+                        onEdit: remoteData?.onEditRecord ? () => remoteData.onEditRecord?.(record) : undefined,
+                        onDelete: remoteData?.onDeleteRecord ? () => remoteData.onDeleteRecord?.(record) : undefined,
+                        isBusy: Boolean(remoteData?.isMutating),
+                        isProtected: !canSelect,
+                      })}
+                    </tr>
+                  );
+                })}
+              {!visibleRecords.length && (
+                <tr>
+                  <td
+                    className="empty-table px-4 py-10 text-center text-xs text-[#414941]"
+                    colSpan={config.columns.length + (config.selectable ? 1 : 0)}
+                    role={remoteData?.isLoading || remoteData?.error ? "status" : undefined}
+                  >
+                    {remoteData?.isLoading
+                      ? "Memuat data..."
+                      : remoteData?.error
+                        ? remoteData.error
+                        : records.length === 0
+                          ? remoteData?.emptyMessage ?? "Data tidak ditemukan."
+                          : "Data tidak ditemukan."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {config.selectable && (
+          <div className="promo-actions flex flex-wrap items-center gap-3 border-t border-[#DFE4DF] bg-[#C2DC80]/50 px-4 py-3">
+            <span className="selected-promo-count mr-auto flex items-center gap-2 text-xs font-semibold text-[#414941]" aria-live="polite">
+              Terpilih: <strong className="rounded-full bg-[#C2DC80] px-2.5 py-0.5 text-xs font-bold text-[#204E2B]">{selectableSelectedRecords.length}</strong>
+            </span>
+            <button
+              className="delete-promos-button inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-red-200 bg-white px-3.5 text-xs font-semibold text-[#BA1A1A] hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              disabled={!selectableSelectedRecords.length || remoteData?.isMutating}
+              onClick={deleteSelected}
+            >
+              <i className="fa-solid fa-trash-can" /> {config.deleteLabel || "Hapus Promo"}
+            </button>
+            <button
+              className="bulk-action-button inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#DFE4DF] bg-white px-3.5 text-xs font-semibold text-[#204E2B] hover:bg-[#F6FBF5] disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              disabled={!selectableSelectedRecords.length || remoteData?.isMutating || remoteData?.canToggleSelectedStatus === false}
+              onClick={toggleSelectedStatus}
+            >
+              <i className="fa-regular fa-circle-pause" /> Nonaktifkan Sementara
+            </button>
+          </div>
+        )}
       </div>
-      {config.selectable && <div className="promo-actions mt-2 flex flex-wrap items-center gap-2 rounded-b-xl bg-[#dcebb8] px-3 py-2"><span className="selected-promo-count mr-auto text-[9px] text-[#66705e]" aria-live="polite">Terpilih: <strong className="text-[#222a21]">{selectableSelectedRecords.length}</strong></span><button className="delete-promos-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-red-200 bg-[#fff8f8] px-3 text-[9px] font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating} onClick={deleteSelected}><i className="fa-solid fa-trash-can" /> {config.deleteLabel || "Hapus Promo"}</button><button className="bulk-action-button inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#dce8c5] bg-white px-3 text-[9px] font-semibold text-[#496d2e] hover:bg-[#edf5d7] disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled={!selectableSelectedRecords.length || remoteData?.isMutating || remoteData?.canToggleSelectedStatus === false} onClick={toggleSelectedStatus}><i className="fa-regular fa-circle-pause" /> Nonaktifkan Sementara</button></div>}
       {config.customAddModal ? (
         config.customAddModal({
           isOpen: isCustomModalOpen,

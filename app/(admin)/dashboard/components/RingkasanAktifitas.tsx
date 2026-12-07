@@ -62,84 +62,84 @@ export function StatCards() {
   return (
     <>
     {dataError && <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">{dataError}</p>}
-    <section className="mb-5 grid grid-cols-3 gap-4 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1" aria-label="Ringkasan pasar">
+    <section className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Ringkasan pasar">
       {/* 1. TOTAL TOKO */}
       <Link
-        className="relative flex flex-col justify-between overflow-hidden rounded-xl bg-white p-4 text-[#181D1A] no-underline shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+        className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 text-[#181D1A] no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
         href="/kelola-toko"
         aria-label="Buka halaman Kelola Toko"
       >
         <div className="z-[1] flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[10px] font-semibold tracking-[0.55px] text-[#414941] uppercase">TOTAL TOKO</span>
-            <span className="text-2xl font-bold leading-tight text-[#181D1A]">{storeCount}</span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] font-semibold tracking-wider text-[#414941] uppercase">TOTAL TOKO</span>
+            <span className="text-3xl font-bold leading-tight text-[#181D1A]">{storeCount}</span>
           </div>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-base text-[#4B6515]">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
             <i className="fa-solid fa-store" />
           </div>
         </div>
-        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-2 text-[11px]">
+        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-1 text-xs font-medium">
           <span className="font-semibold text-[#204E2B]">
             <i className="fa-solid fa-arrow-up mr-1 text-[10px]" />
             {storeCount} toko terdaftar
           </span>
           <span className="text-[#414941]">di Kelola Toko</span>
         </div>
-        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#C2DC80]/50 blur-lg" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#C2DC80]/50 blur-lg" />
       </Link>
 
       {/* 2. KELOLA PROMO */}
       <Link
-        className="relative flex flex-col justify-between overflow-hidden rounded-xl bg-white p-4 text-[#181D1A] no-underline shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+        className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 text-[#181D1A] no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
         href="/kelola-promo"
         aria-label="Buka halaman Kelola Promo"
       >
         <div className="z-[1] flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[10px] font-semibold tracking-[0.55px] text-[#414941] uppercase">KELOLA PROMO</span>
-            <span className="flex items-baseline gap-1.5 text-2xl font-bold leading-tight text-[#181D1A]">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] font-semibold tracking-wider text-[#414941] uppercase">KELOLA PROMO</span>
+            <span className="flex items-baseline gap-1.5 text-3xl font-bold leading-tight text-[#181D1A]">
               {promoStats.total} <small className="text-xs font-semibold text-[#414941]">Promo</small>
             </span>
           </div>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-base text-[#F59E0B]">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-lg text-[#F59E0B]">
             <i className="fa-solid fa-fire" />
           </div>
         </div>
-        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-2 text-[11px]">
+        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-1 text-xs font-medium">
           <span className="font-semibold text-[#494438]">
             <i className="fa-regular fa-clock mr-1" />
             {promoStats.active} promo aktif
           </span>
           <span className="text-[#414941]">di Kelola Promo</span>
         </div>
-        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#FBBF24]/50 blur-lg" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#FBBF24]/50 blur-lg" />
       </Link>
 
       {/* 3. TOTAL PENGGUNA */}
       <Link
-        className="relative flex flex-col justify-between overflow-hidden rounded-xl bg-white p-4 text-[#181D1A] no-underline shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+        className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 text-[#181D1A] no-underline shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
         href="/pengguna"
         aria-label="Buka halaman Pengguna"
       >
         <div className="z-[1] flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[10px] font-semibold tracking-[0.55px] text-[#414941] uppercase">TOTAL PENGGUNA</span>
-            <span className="flex items-baseline gap-1.5 text-2xl font-bold leading-tight text-[#181D1A]">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] font-semibold tracking-wider text-[#414941] uppercase">TOTAL PENGGUNA</span>
+            <span className="flex items-baseline gap-1.5 text-3xl font-bold leading-tight text-[#181D1A]">
               {userCount} <small className="text-xs font-semibold text-[#414941]">Pengguna</small>
             </span>
           </div>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-base text-[#4B6515]">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
             <i className="fa-solid fa-users" />
           </div>
         </div>
-        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-2 text-[11px]">
+        <div className="z-[1] mt-4 flex items-center justify-between gap-2 pt-1 text-xs font-medium">
           <span className="font-semibold text-[#496800]">
             <i className="fa-solid fa-tower-broadcast mr-1 text-[10px]" />
             {userCount} terdaftar
           </span>
           <span className="text-[#414941]">di halaman Pengguna</span>
         </div>
-        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#C2DC80]/50 blur-lg" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#C2DC80]/50 blur-lg" />
       </Link>
     </section>
     </>

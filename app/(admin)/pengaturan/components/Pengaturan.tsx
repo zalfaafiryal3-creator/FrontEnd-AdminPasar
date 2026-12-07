@@ -67,19 +67,21 @@ export default function Pengaturan() {
 
   return (
     <AdminLayout activePage="settings" label="Admin Pengaturan">
-      <main className="min-h-[calc(100vh-58px)] w-full min-w-0 px-6 pt-[18px] pb-6 text-[#594045] max-[760px]:px-[18px] max-[760px]:pt-[17px] max-[760px]:pb-[22px] max-[560px]:px-3 max-[560px]:pt-4 max-[560px]:pb-5 max-[390px]:px-[10px]">
-        <div className="mb-[7px] text-[9px] font-semibold tracking-[0.08em] text-[#74666a]">ADMIN PANEL &nbsp;›&nbsp; PENGATURAN</div>
-        <div className="mb-[22px] flex items-start justify-between gap-4 max-[560px]:mb-[18px]">
-          <div>
-            <h1 className="mb-1 text-[21px] font-bold leading-[1.3] text-[#594045] max-[560px]:text-[18px]">
+      <main className="min-h-[calc(100vh-64px)] w-full max-w-full min-w-0 p-8 text-[#181D1A] max-[760px]:p-4">
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">PENGATURAN</span>
+        </div>
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div className="max-w-3xl min-w-0">
+            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
               Pengaturan Profil {role}
             </h1>
-            <p className="m-0 text-xs leading-[1.5] text-[#74666a] max-[560px]:text-[11px]">
+            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
               Kelola informasi data pribadi dan kredensial akun pasar.
             </p>
           </div>
         </div>
-        <section className="mx-auto mt-6 w-[min(640px,100%)] max-w-[640px] rounded-3xl border border-[rgba(194,220,128,0.64)] bg-[#fbfcf7] px-6 pt-5 pb-[22px] shadow-[0_8px_22px_rgba(75,101,21,0.08)] max-[760px]:px-5 max-[760px]:pt-[18px] max-[760px]:pb-5 max-[560px]:mt-[18px] max-[560px]:rounded-[18px] max-[560px]:p-4 max-[390px]:px-3 max-[390px]:pt-[14px] max-[390px]:pb-4">
+        <section className="w-full max-w-3xl rounded-xl border border-[#DFE4DF] bg-white p-6 shadow-sm">
           <div className="mb-5 border-b border-[rgba(194,220,128,0.5)] pb-4">
             <strong className="text-xs font-semibold text-[#594045]">Foto Profil</strong>
             <div className="mt-3 flex items-center gap-4">

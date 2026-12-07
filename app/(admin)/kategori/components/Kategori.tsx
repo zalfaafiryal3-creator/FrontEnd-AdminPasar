@@ -416,18 +416,18 @@ export default function Kategori() {
 
   return (
     <AdminLayout activePage="categories" label="Kategori Toko">
-      <main className="flex min-h-[calc(100vh-58px)] w-full min-w-0 flex-col bg-[#E8F1CE] px-6 py-5 text-[#181D1A] max-[980px]:px-4 max-[560px]:px-3">
+      <main className="flex min-h-[calc(100vh-64px)] w-full max-w-full min-w-0 flex-col bg-[#F6FBF5] p-8 text-[#181D1A] max-[760px]:p-4">
         {/* 1. Header & Breadcrumb */}
-        <div className="mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[#4B6515] uppercase">
-          ADMIN PANEL &nbsp;&rsaquo;&nbsp; KATEGORI TOKO
+        <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-[#414941] uppercase">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">KATEGORI TOKO</span>
         </div>
 
-        <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl min-w-0">
-            <h1 className="m-0 text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#181D1A] max-[640px]:text-lg">
+            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
               Kelola Kategori Toko Pasar Oro-Oro Dowo
             </h1>
-            <p className="mt-1 mb-0 text-xs leading-relaxed text-[#414941]">
+            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
               Kelola zonasi, struktur kategori komoditas, dan pemetaan lapak pedagang di kawasan Pasar Oro-Oro Dowo Malang demi penataan pasar tradisional bersih berstandar SNI.
             </p>
           </div>
@@ -435,7 +435,7 @@ export default function Kategori() {
           <button
             type="button"
             onClick={openAddCategoryModal}
-            className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#FBBF24] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#FBBF24] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
           >
             <i className="fa-solid fa-plus" />
             <span>Tambah Kategori Baru</span>
@@ -482,90 +482,90 @@ export default function Kategori() {
         {/* 2. 4 KPI Summary Cards */}
         <section
           aria-label="Ringkasan statistik kategori dan zonasi"
-          className="mb-4 grid grid-cols-4 gap-3.5 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1"
+          className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
           {/* Card 1: TOTAL TOKO */}
-          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
+          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                <span className="block text-[11px] font-semibold tracking-wider text-[#414941] uppercase">
                   TOTAL TOKO
                 </span>
-                <strong className="mt-1 block text-2xl font-extrabold text-[#181D1A]">
+                <strong className="mt-1.5 block text-3xl font-bold leading-tight text-[#181D1A]">
                   {stores.length}
                 </strong>
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/45 text-base text-[#4B6515]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
                 <i className="fa-solid fa-store" />
               </span>
             </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+            <p className="mt-4 mb-0 text-xs font-medium text-[#414941]">
               <span className="mr-1 font-bold text-[#204E2B]">•</span>
               {activeStoreCount} Aktif bulan ini
             </p>
           </article>
 
           {/* Card 2: TOTAL KATEGORI */}
-          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
+          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                <span className="block text-[11px] font-semibold tracking-wider text-[#414941] uppercase">
                   TOTAL KATEGORI
                 </span>
-                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-extrabold text-[#181D1A]">
+                <strong className="mt-1.5 flex items-baseline gap-1.5 text-3xl font-bold leading-tight text-[#181D1A]">
                   <span>{categories.length}</span>
                   <span className="text-xs font-semibold text-[#414941]">kategori</span>
                 </strong>
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-base text-[#D97706]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-lg text-[#F59E0B]">
                 <i className="fa-solid fa-layer-group" />
               </span>
             </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+            <p className="mt-4 mb-0 text-xs font-medium text-[#414941]">
               Zonasi Standar Revitalisasi SNI
             </p>
           </article>
 
           {/* Card 3: KATEGORI DOMINAN */}
-          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
+          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                <span className="block text-[11px] font-semibold tracking-wider text-[#414941] uppercase">
                   KATEGORI DOMINAN
                 </span>
-                <strong className="mt-1 block truncate text-lg font-extrabold text-[#181D1A]">
+                <strong className="mt-1.5 block truncate text-xl font-bold leading-tight text-[#181D1A]">
                   {dominantStats.name}{" "}
                   <span className="text-sm font-bold text-[#4B6515]">
                     ({dominantStats.percentage}%)
                   </span>
                 </strong>
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/45 text-base text-[#4B6515]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
                 <i className="fa-solid fa-utensils" />
               </span>
             </div>
-            <p className="mt-3 mb-0 text-[11px] font-medium text-[#414941]">
+            <p className="mt-4 mb-0 text-xs font-medium text-[#414941]">
               {dominantStats.count} Toko &amp; Jajanan Tradisional
             </p>
           </article>
 
           {/* Card 4: OKUPANSI ZONASI */}
-          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
-            <div className="flex items-start justify-between gap-2">
+          <article className="flex flex-col justify-between rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                <span className="block text-[11px] font-semibold tracking-wider text-[#414941] uppercase">
                   OKUPANSI ZONASI
                 </span>
-                <strong className="mt-1 flex items-baseline gap-1.5 text-2xl font-extrabold text-[#181D1A]">
+                <strong className="mt-1.5 flex items-baseline gap-1.5 text-3xl font-bold leading-tight text-[#181D1A]">
                   <span>{occupancyPercentage}%</span>
                   <span className="text-xs font-semibold text-[#414941]">Lapak Terisi</span>
                 </strong>
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-base text-[#D97706]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-lg text-[#F59E0B]">
                 <i className="fa-solid fa-chart-pie" />
               </span>
             </div>
-            <div className="mt-3">
+            <div className="mt-4">
               <div className="h-2 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
                 <div
                   className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
@@ -821,17 +821,17 @@ export default function Kategori() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl bg-white shadow-xs">
+          <div className="overflow-x-auto rounded-xl border border-[#DFE4DF] bg-white shadow-sm">
             <table className="w-full min-w-[740px] border-collapse text-left text-xs">
-              <thead className="bg-[#C2DC80] text-[#1F2A10]">
+              <thead className="h-12 border-b border-[#DFE4DF] bg-[#C2DC80]/50 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
                 <tr>
-                  <th className="px-4 py-3 font-bold">BLOK / ZONA</th>
-                  <th className="px-4 py-3 font-bold">NAMA TOKO</th>
-                  <th className="px-4 py-3 font-bold">KATEGORI</th>
-                  <th className="px-4 py-3 font-bold">PRODUK UNGGULAN</th>
-                  <th className="px-4 py-3 font-bold">JAM OPERASIONAL</th>
-                  <th className="px-4 py-3 font-bold">RATING</th>
-                  <th className="px-4 py-3 font-bold text-right">AKSI</th>
+                  <th className="px-4 py-3.5">BLOK / ZONA</th>
+                  <th className="px-4 py-3.5">NAMA TOKO</th>
+                  <th className="px-4 py-3.5">KATEGORI</th>
+                  <th className="px-4 py-3.5">PRODUK UNGGULAN</th>
+                  <th className="px-4 py-3.5">JAM OPERASIONAL</th>
+                  <th className="px-4 py-3.5">RATING</th>
+                  <th className="px-4 py-3.5 text-right">AKSI</th>
                 </tr>
               </thead>
               <tbody>
@@ -840,46 +840,46 @@ export default function Kategori() {
                     col.stores.map((store) => (
                       <tr
                         key={store.id}
-                        className="border-t border-[#E8EED6] transition-colors hover:bg-[#F7FAEE]"
+                        className="border-t border-[#DFE4DF] transition-colors hover:bg-[#F6FBF5]"
                       >
-                        <td className="px-4 py-2.5 font-bold text-[#4B6515]">
+                        <td className="px-4 py-3.5 font-semibold text-[#4B6515]">
                           {store.zone || `Kios #${store.id}`}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <strong className="block text-[#181D1A]">{store.name}</strong>
+                        <td className="px-4 py-3.5">
+                          <strong className="block text-xs font-bold text-[#181D1A]">{store.name}</strong>
                           <span className="line-clamp-1 text-[11px] text-[#414941]">
                             {store.description || "-"}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 font-medium text-[#181D1A]">
+                        <td className="px-4 py-3.5 font-medium text-[#181D1A]">
                           {col.category.name}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-3.5">
                           <div className="flex flex-wrap gap-1">
                             {(store.products ?? []).slice(0, 3).map((product) => (
                               <span
                                 key={product.id}
-                                className="rounded-full bg-[#FBBF24] px-2 py-0.5 text-[10px] font-semibold text-[#3B2F00]"
+                                className="rounded-full bg-[#FBBF24]/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#3B2F00]"
                               >
                                 {product.name}
                               </span>
                             ))}
                             {!(store.products ?? []).length && (
-                              <span className="text-[11px] text-[#747B73]">—</span>
+                              <span className="text-xs text-[#747B73]">—</span>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-[#414941]">
+                        <td className="px-4 py-3.5 text-xs text-[#414941]">
                           {store.operatingHours || `${store.openTime} - ${store.closeTime}`}
                         </td>
-                        <td className="px-4 py-2.5 font-semibold text-[#D97706]">
+                        <td className="px-4 py-3.5 text-xs font-semibold text-[#D97706]">
                           ★ {store.rating > 0 ? store.rating.toFixed(1) : "0.0"}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="px-4 py-3.5 text-right">
                           <button
                             type="button"
                             onClick={() => openEditStoreModal(store)}
-                            className="cursor-pointer rounded-lg border border-[#C2DC80] bg-[#EEF6D6] px-2.5 py-1 text-[11px] font-semibold text-[#4B6515] hover:bg-[#C2DC80]/40"
+                            className="cursor-pointer rounded-lg border border-[#C2DC80] bg-[#EEF6D6] px-3 py-1.5 text-xs font-semibold text-[#4B6515] hover:bg-[#C2DC80]/40"
                           >
                             Edit Toko
                           </button>
@@ -888,7 +888,7 @@ export default function Kategori() {
                     )),
                   )
                 ) : (
-                  <tr className="border-t border-[#E8EED6]">
+                  <tr className="border-t border-[#DFE4DF]">
                     <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#414941]">
                       Belum ada toko yang sesuai dengan filter saat ini.
                     </td>
