@@ -32,6 +32,8 @@ type TambahKelolaPromoProps = {
   isPageMode?: boolean;
   isSeller?: boolean;
   storeOptions?: string[];
+  initialData?: PromoData | null;
+  isEditing?: boolean;
 };
 
 const ZONA_CATEGORIES = [
@@ -96,35 +98,41 @@ export default function TambahKelolaPromo({
   isPageMode = false,
   isSeller = false,
   storeOptions = [],
+  initialData = null,
+  isEditing = false,
 }: TambahKelolaPromoProps) {
   const router = useRouter();
 
   // 1. Informasi Utama Promo
-  const [judulPromo, setJudulPromo] = useState("");
-  const [namaToko, setNamaToko] = useState("");
-  const [namaPemilik, setNamaPemilik] = useState("");
-  const [zonaLokasi, setZonaLokasi] = useState(ZONA_CATEGORIES[0]);
-  const [tipeDiskon, setTipeDiskon] = useState(TIPE_DISKON_OPTIONS[0]);
-  const [deskripsi, setDeskripsi] = useState("");
+  const [judulPromo, setJudulPromo] = useState(initialData?.title ?? "");
+  const [namaToko, setNamaToko] = useState(initialData?.store ?? "");
+  const [namaPemilik, setNamaPemilik] = useState(initialData?.owner ?? "");
+  const [zonaLokasi, setZonaLokasi] = useState(initialData?.category || ZONA_CATEGORIES[0]);
+  const [tipeDiskon, setTipeDiskon] = useState(initialData?.discountType || TIPE_DISKON_OPTIONS[0]);
+  const [deskripsi, setDeskripsi] = useState(initialData?.description ?? "");
 
   // 2. Media & Banner
-  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(initialData?.bannerImage ?? null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
-  const [statusPromo, setStatusPromo] = useState<PromoData["status"]>("Sedang Berlangsung");
+  const [statusPromo, setStatusPromo] = useState<PromoData["status"]>(initialData?.status ?? "Sedang Berlangsung");
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   // 3. Periode & Jadwal Waktu
-  const [periodType, setPeriodType] = useState<"range" | "days" | "specific">("range");
+  const [periodType, setPeriodType] = useState<"range" | "days" | "specific">(initialData?.periodType ?? "range");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [customDays, setCustomDays] = useState("");
-  const [specificDate, setSpecificDate] = useState("");
-  const [jamKhusus, setJamKhusus] = useState("");
+  const [customDays, setCustomDays] = useState(initialData?.periodType === "days" ? initialData.periodDisplay : "");
+  const [specificDate, setSpecificDate] = useState(initialData?.periodType === "specific" ? initialData.periodDisplay : "");
+  const [jamKhusus, setJamKhusus] = useState(initialData?.operatingHours ?? "");
 
   // 4. Syarat & Ketentuan / Catatan
-  const [keteranganSyarat, setKeteranganSyarat] = useState("");
-  const [kodePromo, setKodePromo] = useState("");
-  const [kuotaPromo, setKuotaPromo] = useState("");
+  const [keteranganSyarat, setKeteranganSyarat] = useState(initialData?.terms ?? "");
+  const [kodePromo, setKodePromo] = useState(initialData?.code ?? "");
+  const [kuotaPromo, setKuotaPromo] = useState(() => {
+    const rawQuota = initialData?.quota ?? "";
+    const parts = rawQuota.split("/");
+    return parts[1]?.trim() ?? "";
+  });
 
   // UI state
   const [errorMsg, setErrorMsg] = useState("");
@@ -211,10 +219,11 @@ export default function TambahKelolaPromo({
         setIsUploadingBanner(false);
       }
 
-      const periodDisplay = getPeriodString();
+      const periodDisplay = getPeriodString() || initialData?.periodDisplay || "";
       const cleanCode = (kodePromo || judulPromo.replace(/\s+/g, "")).toUpperCase().slice(0, 10);
+      const existingClaimed = initialData?.quota?.split("/")[0]?.trim() || "0";
       const promoPayload: PromoData = {
-        id: `promo-${crypto.randomUUID()}`,
+        id: initialData?.id ?? `promo-${crypto.randomUUID()}`,
         title: judulPromo.trim(),
         store: namaToko.trim(),
         owner: namaPemilik.trim() || "Pedagang Pasar",
@@ -227,7 +236,7 @@ export default function TambahKelolaPromo({
         operatingHours: jamKhusus.trim() || "06.00 - 17.00 WIB",
         terms: keteranganSyarat.trim() || "Berlaku langsung di kios",
         code: cleanCode,
-        quota: kuotaPromo ? `0 / ${kuotaPromo}` : "0 / 100",
+        quota: kuotaPromo ? `${existingClaimed} / ${kuotaPromo}` : initialData?.quota || "0 / 100",
         discountType: tipeDiskon,
       };
 
@@ -290,7 +299,7 @@ export default function TambahKelolaPromo({
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-[#222a21] sm:text-lg">
-              Tambah Promo Baru
+              {isEditing ? "Edit Promo" : "Tambah Promo Baru"}
             </h2>
             <p className="text-[11px] text-[#66705e] sm:text-xs">
               Formulir promosi digital, diskon lapak pedagang &amp; pratinjau kartu seluler pelanggan
