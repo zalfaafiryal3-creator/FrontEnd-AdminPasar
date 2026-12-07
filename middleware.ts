@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const legacyRedirects: Record<string, string> = {
   "/register": "/login",
-  "/Penjual": "/penjual",
+  "/penjual": "/kelola-rekomendasi",
+  "/Penjual": "/kelola-rekomendasi",
   "/Dashboard": "/dashboard",
   "/Kategori": "/kategori",
   "/Kelola%20Toko": "/kelola-toko",
@@ -60,6 +61,7 @@ export const config = {
   matcher: [
     "/api/:path*",
     "/register",
+    "/penjual",
     "/Penjual",
     "/Dashboard",
     "/Kategori",

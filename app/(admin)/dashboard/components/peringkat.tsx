@@ -168,9 +168,9 @@ export default function Peringkat() {
 
       <Link
         className="mt-4 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#FBBF24] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]"
-        href="/penjual"
+        href="/kelola-rekomendasi"
       >
-        Lihat Semua Penjual <i className="fa-solid fa-arrow-right text-[11px]" />
+        Kelola Rekomendasi <i className="fa-solid fa-arrow-right text-[11px]" />
       </Link>
     </section>
   );

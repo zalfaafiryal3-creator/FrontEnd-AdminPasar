@@ -11,11 +11,11 @@ const navigation = [
   { id: "categories", label: "Kategori", icon: "fa-tag", path: "/kategori" },
   { id: "promos", label: "Kelola Promo", icon: "fa-fire", path: "/kelola-promo" },
   { id: "users", label: "Pengguna", icon: "fa-user", path: "/pengguna" },
-  { id: "sellers", label: "Penjual", icon: "fa-store", path: "/penjual" },
+  { id: "recommendations", label: "Kelola Rekomendasi", icon: "fa-star", path: "/kelola-rekomendasi" },
   { id: "settings", label: "Pengaturan", icon: "fa-gear", path: "/pengaturan" },
 ];
 
-const sellerNavigationIds = new Set(["dashboard", "stores", "promos", "sellers", "settings"]);
+const sellerNavigationIds = new Set(["dashboard", "stores", "promos", "recommendations", "settings"]);
 
 type AdminLayoutProps = {
   activePage?: string;

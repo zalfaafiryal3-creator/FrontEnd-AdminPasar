@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServerClient } from "../../../../lib/supabase-server";
-import { resolveStoreImageUrl } from "../../../../lib/server-store-validation";
-import {
-  getStoreProductsMap,
-  getStoreReviewMetrics,
-  type DbStoreRow,
-} from "../../../../lib/server-stores";
+import { jsonError } from "../../../../lib/server-auth";
+import { listPublicRecommendedStores } from "../../../../lib/server-recommendation-admin";
 import {
   PUBLIC_STORE_STATUSES,
   RECOMMENDED_STORE_NAMES,
@@ -13,111 +9,132 @@ import {
 
 export const runtime = "nodejs";
 
-function categoryNameOf(store: DbStoreRow): string {
-  const cat = store.category;
-  if (Array.isArray(cat)) return cat[0]?.name ?? "Pasar";
-  return cat?.name ?? "Pasar";
-}
+type FallbackStoreRow = {
+  id: number;
+  slug: string;
+  name: string;
+  categoryId: number;
+  zone: string;
+  status: string;
+  openTime: string | null;
+  closeTime: string | null;
+  description: string;
+  bannerUrl: string | null;
+  logoUrl: string | null;
+};
 
 export async function GET() {
   try {
-    const supabase = getSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("Store")
-      .select(
-        "id, slug, name, ownerName, categoryId, zone, status, openTime, closeTime, establishedYear, phone, email, description, bannerUrl, logoUrl, sellerId, category:Category(id, name)",
-      )
-      .in("status", [...PUBLIC_STORE_STATUSES])
-      .order("id", { ascending: true });
+    const managed = await listPublicRecommendedStores();
+    if (managed.fromManagedTable) {
+      return NextResponse.json({
+        success: true,
+        data: managed.stores,
+      });
+    }
 
-    if (error) {
-      return NextResponse.json(
-        { success: false, message: error.message, data: null, error: error.message },
-        { status: 500 },
+    const supabase = getSupabaseServerClient();
+    const [storesRes, categoriesRes, productsRes, reviewsRes] = await Promise.all([
+      supabase
+        .from("Store")
+        .select(
+          "id, slug, name, categoryId, zone, status, openTime, closeTime, description, bannerUrl, logoUrl",
+        )
+        .in("status", [...PUBLIC_STORE_STATUSES])
+        .order("id", { ascending: true }),
+      supabase.from("Category").select("id, name"),
+      supabase.from("Product").select("storeId"),
+      supabase
+        .from("Review")
+        .select("store_id, rating, overall_rating")
+        .eq("type", "store")
+        .eq("is_public", true)
+        .eq("is_deleted", false),
+    ]);
+
+    if (storesRes.error) return jsonError(storesRes.error.message, 500);
+    if (categoriesRes.error) return jsonError(categoriesRes.error.message, 500);
+    if (productsRes.error) return jsonError(productsRes.error.message, 500);
+    if (reviewsRes.error) return jsonError(reviewsRes.error.message, 500);
+
+    const categoryById = new Map<number, string>(
+      ((categoriesRes.data ?? []) as Array<{ id: number; name: string }>).map(
+        (item) => [item.id, item.name],
+      ),
+    );
+
+    const productCountByStore = new Map<number, number>();
+    for (const row of (productsRes.data ?? []) as Array<{ storeId: number }>) {
+      productCountByStore.set(
+        row.storeId,
+        (productCountByStore.get(row.storeId) ?? 0) + 1,
       );
     }
 
-    const stores = (data ?? []) as unknown as DbStoreRow[];
-    const storeIds = stores.map((s) => s.id);
-    const [metrics, productMap] = await Promise.all([
-      getStoreReviewMetrics(supabase, storeIds),
-      getStoreProductsMap(supabase, storeIds),
-    ]);
+    const reviewAccumulator = new Map<number, { sum: number; count: number }>();
+    for (const row of (reviewsRes.data ?? []) as Array<{
+      store_id: number | null;
+      rating: number | null;
+      overall_rating: number | null;
+    }>) {
+      if (!row.store_id) continue;
+      const score = row.overall_rating ?? row.rating;
+      if (typeof score !== "number" || Number.isNaN(score)) continue;
+      const prev = reviewAccumulator.get(row.store_id) ?? { sum: 0, count: 0 };
+      reviewAccumulator.set(row.store_id, {
+        sum: prev.sum + score,
+        count: prev.count + 1,
+      });
+    }
 
-    const byName = new Map(
-      stores.map((store) => [store.name.trim().toLowerCase(), store]),
+    const recommendedOrder = new Map<string, number>(
+      RECOMMENDED_STORE_NAMES.map((name, index) => [name.toLowerCase(), index]),
     );
 
-    const selectedStores: DbStoreRow[] = [];
-    const selectedIds = new Set<number>();
+    const allStores = (storesRes.data ?? []) as FallbackStoreRow[];
+    const prioritized = allStores.filter((store) =>
+      recommendedOrder.has(store.name.toLowerCase()),
+    );
+    const chosenStores = (prioritized.length > 0 ? prioritized : allStores)
+      .slice()
+      .sort((a, b) => {
+        const orderA = recommendedOrder.get(a.name.toLowerCase()) ?? 999;
+        const orderB = recommendedOrder.get(b.name.toLowerCase()) ?? 999;
+        return orderA - orderB || a.id - b.id;
+      });
 
-    for (const curatedName of RECOMMENDED_STORE_NAMES) {
-      const match = byName.get(curatedName.toLowerCase());
-      if (match && !selectedIds.has(match.id)) {
-        selectedStores.push(match);
-        selectedIds.add(match.id);
-      }
-    }
-
-    // Fallback: jika ada toko kurasi yang diubah/dihapus dari Kelola Toko,
-    // lengkapi hingga 4 toko terbaik dari Supabase agar mobile tetap tampil mulus.
-    if (selectedStores.length < 4) {
-      const remaining = stores
-        .filter((s) => !selectedIds.has(s.id))
-        .sort((a, b) => {
-          const ma = metrics.get(a.id) ?? { rating: 0, reviewCount: 0 };
-          const mb = metrics.get(b.id) ?? { rating: 0, reviewCount: 0 };
-          return (
-            mb.rating - ma.rating ||
-            mb.reviewCount - ma.reviewCount ||
-            (productMap.get(b.id)?.length ?? 0) - (productMap.get(a.id)?.length ?? 0) ||
-            a.id - b.id
-          );
-        });
-      for (const store of remaining) {
-        if (selectedStores.length >= 4) break;
-        selectedStores.push(store);
-        selectedIds.add(store.id);
-      }
-    }
-
-    const recommended = selectedStores.map((store) => {
-      const metric = metrics.get(store.id);
-      const products = productMap.get(store.id) ?? [];
-      const fallbackZone = store.zone?.trim() || "Pasar Oro-Oro Dowo";
+    const data = chosenStores.map((store, index) => {
+      const reviewMetric = reviewAccumulator.get(store.id);
+      const rating = reviewMetric
+        ? Number((reviewMetric.sum / reviewMetric.count).toFixed(1))
+        : 0;
       return {
         id: store.id,
+        recommendationId: store.id,
         slug: store.slug,
         name: store.name,
-        photoUrl: resolveStoreImageUrl(store.bannerUrl ?? store.logoUrl),
-        bannerUrl: resolveStoreImageUrl(store.bannerUrl),
-        logoUrl: resolveStoreImageUrl(store.logoUrl),
-        categoryId: store.categoryId,
-        category: categoryNameOf(store),
-        location: fallbackZone,
-        zone: fallbackZone,
+        category: categoryById.get(store.categoryId) ?? "Lainnya",
+        location: store.zone || "Pasar Oro-Oro Dowo",
+        zone: store.zone || "Pasar Oro-Oro Dowo",
         status: store.status,
+        rating,
+        reviewCount: reviewMetric?.count ?? 0,
+        productCount: productCountByStore.get(store.id) ?? 0,
+        photoUrl: store.logoUrl || store.bannerUrl || null,
         openTime: store.openTime,
         closeTime: store.closeTime,
-        rating: metric?.rating ?? 0,
-        reviewCount: metric?.reviewCount ?? 0,
-        productCount: products.length,
+        description: store.description,
+        sortOrder: index + 1,
       };
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "Toko rekomendasi berhasil dimuat.",
-      data: recommended,
-    });
+    return NextResponse.json({ success: true, data });
   } catch (error) {
-    const message =
+    return jsonError(
       error instanceof Error
         ? error.message
-        : "Gagal memuat toko rekomendasi dari Supabase.";
-    return NextResponse.json(
-      { success: false, message, data: null, error: message },
-      { status: 500 },
+        : "Gagal memuat daftar toko rekomendasi.",
+      500,
     );
   }
 }

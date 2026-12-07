@@ -28,7 +28,7 @@ export function canAccessPath(role: UserRole, pathname: string) {
     "/kelola toko",
     "/kelola-promo",
     "/kelola promo",
-    "/penjual",
+    "/kelola-rekomendasi",
     "/pengaturan",
   ].includes(normalizedPath);
 }
