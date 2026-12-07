@@ -67,21 +67,22 @@ export default function Pengaturan() {
 
   return (
     <AdminLayout activePage="settings" label="Admin Pengaturan">
-      <main className="min-h-[calc(100vh-64px)] w-full max-w-full min-w-0 p-8 text-[#181D1A] max-[760px]:p-4">
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+      <main className="flex min-h-[calc(100vh-56px)] w-full max-w-full min-w-0 flex-col bg-[#EEF5DF] p-5 text-[#181D1A] md:p-6 max-[640px]:p-3.5">
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
           ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">PENGATURAN</span>
         </div>
-        <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div className="max-w-3xl min-w-0">
-            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
+            <h1 className="m-0 text-[22px] font-bold leading-tight text-[#181D1A] max-[640px]:text-xl">
               Pengaturan Profil {role}
             </h1>
-            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
+            <p className="mt-1 mb-0 text-xs text-[#414941]">
               Kelola informasi data pribadi dan kredensial akun pasar.
             </p>
           </div>
         </div>
-        <section className="w-full max-w-3xl rounded-xl border border-[#DFE4DF] bg-white p-6 shadow-sm">
+        <div className="flex flex-1 items-center justify-center py-4">
+          <section className="mx-auto w-full max-w-2xl rounded-2xl border border-[#DFE4DF] bg-white p-5 shadow-sm">
           <div className="mb-5 border-b border-[rgba(194,220,128,0.5)] pb-4">
             <strong className="text-xs font-semibold text-[#594045]">Foto Profil</strong>
             <div className="mt-3 flex items-center gap-4">
@@ -152,6 +153,7 @@ export default function Pengaturan() {
             </div>
           </form>
         </section>
+        </div>
       </main>
     </AdminLayout>
   );

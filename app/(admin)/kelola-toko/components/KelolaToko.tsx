@@ -690,19 +690,19 @@ export default function KelolaToko() {
 
   return (
     <AdminLayout activePage="stores" label="Admin Kelola Toko">
-      <main className="w-full max-w-full min-w-0 p-8 text-[#181D1A] max-[760px]:p-4">
+      <main className="min-h-[calc(100vh-56px)] w-full max-w-full min-w-0 bg-[#EEF5DF] p-5 text-[#181D1A] md:p-6 max-[640px]:p-3.5">
         {/* 1. Top Header & Breadcrumb */}
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
           ADMIN PANEL &nbsp;&rsaquo;&nbsp;{" "}
           <span className="text-[#204E2B]">KELOLA TOKO</span>
         </div>
 
-        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-3xl min-w-0">
-            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
+            <h1 className="m-0 text-[22px] font-bold leading-tight text-[#181D1A] max-[640px]:text-xl">
               Kelola Toko Pasar Oro-Oro Dowo
             </h1>
-            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
+            <p className="mt-1 mb-0 text-xs text-[#414941]">
               Manajemen operasional, sertifikasi digital, dan kurasi direktori pedagang Pasar Oro-Oro Dowo Malang.
             </p>
           </div>
@@ -711,10 +711,10 @@ export default function KelolaToko() {
             type="button"
             disabled={categories.length === 0 || Boolean(categoryError) || isMutating}
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg bg-[#FBBF24] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[#FBBF24] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#f59e0b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[#FBBF24]">
-              <i className="fa-solid fa-plus text-[10px]" />
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-white text-[#FBBF24]">
+              <i className="fa-solid fa-plus text-[9px]" />
             </span>
             <span>+ Tambah Toko Baru</span>
           </button>
@@ -723,7 +723,7 @@ export default function KelolaToko() {
         {/* Notifications */}
         {notice && (
           <div
-            className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-semibold ${
+            className={`mb-3 flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
               notice.type === "success"
                 ? "border-[#4B6515]/25 bg-[#F4F9E6] text-[#204E2B]"
                 : "border-red-200 bg-red-50 text-[#BA1A1A]"
@@ -742,12 +742,12 @@ export default function KelolaToko() {
           </div>
         )}
         {categoryError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-[#BA1A1A]" role="alert">
+          <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#BA1A1A]" role="alert">
             Kategori gagal dimuat: {categoryError}
           </div>
         )}
         {loadError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-[#BA1A1A]" role="alert">
+          <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#BA1A1A]" role="alert">
             Daftar toko gagal dimuat: {loadError}
           </div>
         )}
@@ -755,107 +755,107 @@ export default function KelolaToko() {
         {/* 2. Metric Stat Cards Grid */}
         <section
           aria-label="Ringkasan statistik toko"
-          className="mb-6 grid w-full grid-cols-1 gap-6 md:grid-cols-3"
+          className="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3"
         >
           {/* Card 1: TOTAL TOKO */}
-          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
-            <div className="relative z-[1] flex items-start justify-between gap-3">
+          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
+            <div className="relative z-[1] flex items-start justify-between gap-2.5">
               <div className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
                   TOTAL TOKO
                 </span>
-                <strong className="mt-1.5 block text-3xl font-bold leading-tight text-[#181D1A]">
+                <strong className="mt-1 block text-2xl font-bold leading-tight text-[#181D1A]">
                   {totalStores}
                 </strong>
               </div>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-sm text-[#4B6515]">
                 <i className="fa-solid fa-store" />
               </span>
             </div>
-            <div className="relative z-[1] mt-4 flex items-center justify-between gap-2 text-xs font-medium">
+            <div className="relative z-[1] mt-3 flex items-center justify-between gap-2 text-[11px] font-medium">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#204E2B]">
-                <span className="h-2 w-2 rounded-full bg-[#204E2B]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#204E2B]" />
                 {activeCount} Aktif
               </span>
               <span className="text-[#414941]">bulan ini</span>
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#C2DC80]/55 blur-lg"
+              className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#C2DC80]/55 blur-lg"
             />
           </article>
 
           {/* Card 2: MAKANAN & KULINER */}
-          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
-            <div className="relative z-[1] flex items-start justify-between gap-3">
+          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
+            <div className="relative z-[1] flex items-start justify-between gap-2.5">
               <div className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
                   MAKANAN &amp; KULINER
                 </span>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <strong className="text-3xl font-bold leading-tight text-[#181D1A]">
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
                     {foodCount}
                   </strong>
-                  <span className="text-xs font-semibold text-[#414941]">
+                  <span className="text-[11px] font-semibold text-[#414941]">
                     Unit Kios
                   </span>
                 </div>
               </div>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-lg text-[#F59E0B]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/40 text-sm text-[#F59E0B]">
                 <i className="fa-solid fa-tag" />
               </span>
             </div>
-            <div className="relative z-[1] mt-4 space-y-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
+            <div className="relative z-[1] mt-3 space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
                 <div
                   className="h-full rounded-full bg-[#FBBF24] transition-all duration-300"
                   style={{ width: `${Math.min(100, Math.max(0, foodPct))}%` }}
                 />
               </div>
-              <p className="m-0 text-xs font-medium text-[#414941]">
+              <p className="m-0 text-[11px] font-medium text-[#414941]">
                 {foodPct}% dari keseluruhan pasar
               </p>
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#FBBF24]/45 blur-lg"
+              className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#FBBF24]/45 blur-lg"
             />
           </article>
 
           {/* Card 3: KOMODITAS / PANGAN */}
-          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-5 shadow-sm">
-            <div className="relative z-[1] flex items-start justify-between gap-3">
+          <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#DFE4DF]/70 bg-white p-4 shadow-sm">
+            <div className="relative z-[1] flex items-start justify-between gap-2.5">
               <div className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
                   KOMODITAS / PANGAN
                 </span>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <strong className="text-3xl font-bold leading-tight text-[#181D1A]">
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <strong className="text-2xl font-bold leading-tight text-[#181D1A]">
                     {commodityCount}
                   </strong>
-                  <span className="text-xs font-semibold text-[#414941]">
+                  <span className="text-[11px] font-semibold text-[#414941]">
                     Unit Kios
                   </span>
                 </div>
               </div>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-lg text-[#4B6515]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/40 text-sm text-[#4B6515]">
                 <i className="fa-solid fa-basket-shopping" />
               </span>
             </div>
-            <div className="relative z-[1] mt-4 space-y-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
+            <div className="relative z-[1] mt-3 space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EBEFEA]">
                 <div
                   className="h-full rounded-full bg-[#16A34A] transition-all duration-300"
                   style={{ width: `${Math.min(100, Math.max(0, commodityPct))}%` }}
                 />
               </div>
-              <p className="m-0 text-xs font-medium text-[#414941]">
+              <p className="m-0 text-[11px] font-medium text-[#414941]">
                 {commodityPct}% komoditas pangan basah
               </p>
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -bottom-4 h-16 w-16 rounded-full bg-[#C2DC80]/55 blur-lg"
+              className="pointer-events-none absolute -right-4 -bottom-4 h-14 w-14 rounded-full bg-[#C2DC80]/55 blur-lg"
             />
           </article>
         </section>
@@ -863,10 +863,10 @@ export default function KelolaToko() {
         {/* 3. Main Management Container */}
         <section className="overflow-hidden rounded-xl border border-[#DFE4DF] bg-white shadow-sm">
           {/* Filter Toolbar */}
-          <div className="bg-[#C2DC80]/50 p-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex h-10 min-w-[240px] flex-1 items-center gap-3 rounded-full bg-white px-4 text-[#414941] shadow-2xs focus-within:ring-2 focus-within:ring-[#4B6515]/40">
-                <i className="fa-solid fa-magnifying-glass text-xs text-[#4B6515]" />
+          <div className="bg-[#C2DC80]/50 p-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2.5 rounded-full bg-white px-3.5 text-[#414941] shadow-2xs focus-within:ring-2 focus-within:ring-[#4B6515]/40">
+                <i className="fa-solid fa-magnifying-glass text-[11px] text-[#4B6515]" />
                 <input
                   type="search"
                   value={search}
@@ -881,7 +881,7 @@ export default function KelolaToko() {
                 aria-label="Semua Kategori"
                 value={categoryFilter}
                 onChange={(event) => setCategoryFilter(event.target.value)}
-                className="h-10 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
+                className="h-9 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
               >
                 <option value="">Semua Kategori</option>
                 {categoryOptions.map((cat) => (
@@ -895,7 +895,7 @@ export default function KelolaToko() {
                 aria-label="Semua Status"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-10 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
+                className="h-9 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
               >
                 <option value="">Semua Status</option>
                 <option value="buka">Aktif / Terverifikasi</option>
@@ -907,7 +907,7 @@ export default function KelolaToko() {
                 aria-label="Semua Zona (Blok)"
                 value={zoneFilter}
                 onChange={(event) => setZoneFilter(event.target.value)}
-                className="h-10 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
+                className="h-9 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181D1A] focus:outline-2 focus:outline-[#4B6515]"
               >
                 <option value="">Semua Zona (Blok)</option>
                 {zoneOptions.map((zone) => (
@@ -921,26 +921,26 @@ export default function KelolaToko() {
                 type="button"
                 aria-expanded={showExtraFilters}
                 onClick={() => setShowExtraFilters((open) => !open)}
-                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                   showExtraFilters || onlyActiveVerified || onlyWithProducts
                     ? "border-[#4B6515] bg-[#4B6515] text-white"
-                    : "border-[#DFE4DF] bg-white text-[#181D1A] hover:bg-[#F6FBF5]"
+                    : "border-[#DFE4DF] bg-white text-[#181D1A] hover:bg-[#EEF5DF]"
                 }`}
               >
-                <i className="fa-solid fa-sliders text-xs" />
+                <i className="fa-solid fa-sliders text-[11px]" />
                 <span>Filter Tambahan</span>
               </button>
             </div>
 
             {showExtraFilters && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DFE4DF] bg-white/90 px-4 py-3 text-xs">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DFE4DF] bg-white/90 px-3.5 py-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-4">
                   <label className="flex cursor-pointer items-center gap-2 font-medium text-[#181D1A]">
                     <input
                       type="checkbox"
                       checked={onlyActiveVerified}
                       onChange={(event) => setOnlyActiveVerified(event.target.checked)}
-                      className="h-4 w-4 accent-[#4B6515]"
+                      className="h-3.5 w-3.5 accent-[#4B6515]"
                     />
                     <span>Hanya toko aktif &amp; terverifikasi</span>
                   </label>
@@ -949,7 +949,7 @@ export default function KelolaToko() {
                       type="checkbox"
                       checked={onlyWithProducts}
                       onChange={(event) => setOnlyWithProducts(event.target.checked)}
-                      className="h-4 w-4 accent-[#4B6515]"
+                      className="h-3.5 w-3.5 accent-[#4B6515]"
                     />
                     <span>Hanya toko dengan katalog produk</span>
                   </label>
@@ -968,24 +968,24 @@ export default function KelolaToko() {
 
           {/* Stores Table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] border-collapse text-left">
+            <table className="w-full min-w-[880px] border-collapse text-left">
               <thead>
-                <tr className="h-12 border-y border-[#DFE4DF] bg-[#C2DC80]/50 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
-                  <th className="w-12 px-4 py-3.5 text-center">
+                <tr className="h-10 border-y border-[#DFE4DF] bg-[#C2DC80]/50 text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
+                  <th className="w-10 px-3.5 py-2.5 text-center">
                     <input
                       type="checkbox"
                       checked={allVisibleSelected}
                       onChange={toggleSelectAllVisible}
                       aria-label="Pilih semua toko di halaman ini"
-                      className="h-4 w-4 cursor-pointer accent-[#4B6515]"
+                      className="h-3.5 w-3.5 cursor-pointer accent-[#4B6515]"
                     />
                   </th>
-                  <th className="px-4 py-3.5">INFORMASI TOKO</th>
-                  <th className="px-4 py-3.5">PEMILIK &amp; KONTAK</th>
-                  <th className="px-4 py-3.5">KATEGORI</th>
-                  <th className="px-4 py-3.5">RATING &amp; TRANSAKSI</th>
-                  <th className="px-4 py-3.5">STATUS TOKO</th>
-                  <th className="px-4 py-3.5 text-right">AKSI</th>
+                  <th className="px-3.5 py-2.5">INFORMASI TOKO</th>
+                  <th className="px-3.5 py-2.5">PEMILIK &amp; KONTAK</th>
+                  <th className="px-3.5 py-2.5">KATEGORI</th>
+                  <th className="px-3.5 py-2.5">RATING &amp; TRANSAKSI</th>
+                  <th className="px-3.5 py-2.5">STATUS TOKO</th>
+                  <th className="px-3.5 py-2.5 text-right">AKSI</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFE4DF] text-xs">
@@ -1017,33 +1017,33 @@ export default function KelolaToko() {
                           isChecked ? "bg-[#F6FBF5]" : "hover:bg-[#F6FBF5]/70"
                         }`}
                       >
-                        <td className="px-4 py-3.5 text-center">
+                        <td className="px-3.5 py-2.5 text-center">
                           <input
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => toggleSelectOne(store.id)}
                             aria-label={`Pilih ${store.name}`}
-                            className="h-4 w-4 cursor-pointer accent-[#4B6515]"
+                            className="h-3.5 w-3.5 cursor-pointer accent-[#4B6515]"
                           />
                         </td>
 
                         {/* INFORMASI TOKO */}
-                        <td className="px-4 py-3.5">
-                          <div className="flex min-w-0 items-center gap-3.5">
+                        <td className="px-3.5 py-2.5">
+                          <div className="flex min-w-0 items-center gap-3">
                             {thumbSrc ? (
-                              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#DFE4DF] bg-white">
+                              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#DFE4DF] bg-white">
                                 <Image
                                   src={thumbSrc}
                                   alt={store.name}
-                                  width={48}
-                                  height={48}
+                                  width={40}
+                                  height={40}
                                   unoptimized
                                   className="h-full w-full object-cover"
                                 />
                               </div>
                             ) : (
                               <div
-                                className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-base ${placeholder.bg} ${placeholder.fg}`}
+                                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm ${placeholder.bg} ${placeholder.fg}`}
                               >
                                 <i className={`fa-solid ${placeholder.icon}`} />
                               </div>
@@ -1051,21 +1051,21 @@ export default function KelolaToko() {
 
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <strong className="truncate text-[15px] font-bold leading-snug text-[#181D1A]">
+                                <strong className="truncate text-[13px] font-bold leading-snug text-[#181D1A]">
                                   {store.name}
                                 </strong>
                                 {store.status === "buka" && (
                                   <i
-                                    className="fa-solid fa-circle-check shrink-0 text-xs text-[#496800]"
+                                    className="fa-solid fa-circle-check shrink-0 text-[11px] text-[#496800]"
                                     title="Terverifikasi"
                                   />
                                 )}
                               </div>
-                              <p className="mt-0.5 mb-0 text-xs text-[#414941]">
+                              <p className="mt-0.5 mb-0 text-[11px] text-[#414941]">
                                 @{store.slug || `toko-${store.id}`}
                               </p>
-                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#414941]">
-                                <span className="rounded bg-[#EBEFEA] px-1.5 py-0.5 text-[11px] font-medium text-[#181D1A]">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-[#414941]">
+                                <span className="rounded bg-[#EBEFEA] px-1.5 py-0.5 text-[10px] font-medium text-[#181D1A]">
                                   {block}
                                 </span>
                                 <span>• {area}</span>
@@ -1075,29 +1075,29 @@ export default function KelolaToko() {
                         </td>
 
                         {/* PEMILIK & KONTAK */}
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-col gap-1">
+                        <td className="px-3.5 py-2.5">
+                          <div className="flex flex-col gap-0.5">
                             <span className="text-xs font-semibold text-[#181D1A]">
                               {store.owner || "—"}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 text-xs text-[#414941]">
-                              <i className="fa-solid fa-phone text-[10px] text-[#6B7280]" />
+                            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#414941]">
+                              <i className="fa-solid fa-phone text-[9px] text-[#6B7280]" />
                               <span>{store.phone || "Belum diisi"}</span>
                             </span>
                           </div>
                         </td>
 
                         {/* KATEGORI */}
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2DC80]/50 px-3 py-1 text-[11px] font-semibold text-[#4B6515]">
+                        <td className="px-3.5 py-2.5">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2DC80]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[#4B6515]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#4B6515]" />
                             <span>{store.category}</span>
                           </span>
                         </td>
 
                         {/* RATING & TRANSAKSI */}
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-col gap-1">
+                        <td className="px-3.5 py-2.5">
+                          <div className="flex flex-col gap-0.5">
                             <div className="inline-flex items-center gap-1 text-xs">
                               <i className="fa-solid fa-star text-[#F59E0B]" />
                               <strong className="font-bold text-[#181D1A]">
@@ -1105,16 +1105,16 @@ export default function KelolaToko() {
                               </strong>
                               <span className="text-[#414941]">/ 5.0</span>
                             </div>
-                            <span className="text-xs text-[#414941]">
+                            <span className="text-[11px] text-[#414941]">
                               {store.productCount} produk • {store.reviewCount} ulasan
                             </span>
                           </div>
                         </td>
 
                         {/* STATUS TOKO */}
-                        <td className="px-4 py-3.5">
+                        <td className="px-3.5 py-2.5">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${statusBadge.badgeClass}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge.badgeClass}`}
                           >
                             <i className={`fa-regular ${statusBadge.icon}`} />
                             <span>{statusBadge.label}</span>
@@ -1122,8 +1122,8 @@ export default function KelolaToko() {
                         </td>
 
                         {/* AKSI */}
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="px-3.5 py-2.5 text-right">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
                               disabled={!canManage || isMutating}
@@ -1132,7 +1132,7 @@ export default function KelolaToko() {
                               }}
                               title={`Lihat detail ${store.name}`}
                               aria-label={`Lihat detail ${store.name}`}
-                              className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-xs text-[#414941] transition hover:bg-[#F6FBF5] hover:text-[#204E2B] disabled:opacity-40"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-[11px] text-[#414941] transition hover:bg-[#EEF5DF] hover:text-[#204E2B] disabled:opacity-40"
                             >
                               <i className="fa-regular fa-eye" />
                             </button>
@@ -1144,7 +1144,7 @@ export default function KelolaToko() {
                               }}
                               title={`Edit ${store.name}`}
                               aria-label={`Edit ${store.name}`}
-                              className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-xs text-[#414941] transition hover:bg-[#F6FBF5] hover:text-[#4B6515] disabled:opacity-40"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-[11px] text-[#414941] transition hover:bg-[#EEF5DF] hover:text-[#4B6515] disabled:opacity-40"
                             >
                               <i className="fa-solid fa-pen" />
                             </button>
@@ -1154,7 +1154,7 @@ export default function KelolaToko() {
                               onClick={() => setActionMenuStore(store)}
                               title={`Opsi lainnya untuk ${store.name}`}
                               aria-label={`Opsi lainnya untuk ${store.name}`}
-                              className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-xs text-[#414941] transition hover:bg-[#F6FBF5] hover:text-[#181D1A] disabled:opacity-40"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border border-[#DFE4DF] bg-white text-[11px] text-[#414941] transition hover:bg-[#EEF5DF] hover:text-[#181D1A] disabled:opacity-40"
                             >
                               <i className="fa-solid fa-ellipsis-vertical" />
                             </button>

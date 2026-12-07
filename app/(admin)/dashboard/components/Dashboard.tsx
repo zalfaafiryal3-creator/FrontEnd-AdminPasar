@@ -16,21 +16,21 @@ export default function Dashboard() {
 
   return (
     <AdminLayout activePage="dashboard" label="Admin Dashboard">
-      <main className="min-h-[calc(100vh-64px)] w-full max-w-full min-w-0 p-8 text-[#181D1A] max-[760px]:p-4">
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#414941]">
+      <main className="min-h-[calc(100vh-56px)] w-full max-w-full min-w-0 bg-[#EEF5DF] p-5 text-[#181D1A] md:p-6 max-[640px]:p-3.5">
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#414941]">
           ADMIN PANEL &nbsp;&rsaquo;&nbsp; <span className="text-[#204E2B]">DASHBOARD</span>
         </div>
 
-        <section className="mb-6 flex flex-wrap items-center justify-between gap-4 max-[760px]:flex-col max-[760px]:items-start">
+        <section className="mb-5 flex flex-wrap items-center justify-between gap-3 max-[760px]:flex-col max-[760px]:items-start">
           <div className="min-w-0">
-            <h1 className="m-0 text-[28px] font-bold leading-tight text-[#181D1A] max-[640px]:text-2xl">
+            <h1 className="m-0 text-[22px] font-bold leading-tight text-[#181D1A] max-[640px]:text-xl">
               Selamat Datang, {currentUser?.username ?? "Admin"} 👋
             </h1>
-            <p className="mt-1.5 mb-0 text-sm text-[#414941]">
+            <p className="mt-1 mb-0 text-xs text-[#414941]">
               Berikut ringkasan aktivitas pasar Oro-Oro Dowo hari ini.
             </p>
           </div>
-          <div className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#FBBF24]/90 px-4 py-2 text-xs font-semibold text-white shadow-xs">
+          <div className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-[#FBBF24]/90 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-xs">
             <i className="fa-regular fa-calendar" aria-hidden="true" />
             <span>{dateLabel}</span>
             <span className="h-1.5 w-1.5 rounded-full bg-white/70" aria-hidden="true" />
@@ -43,13 +43,13 @@ export default function Dashboard() {
 
         <StatCards />
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
             <Peringkat />
             <PromoAktif />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
             <RiwayatAktivitas />
             <CapacityPanel />
           </div>

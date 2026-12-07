@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type UserRole } from "../auth/DemoAuthContext";
@@ -26,12 +26,49 @@ type AdminLayoutProps = {
 
 export default function AdminLayout({ activePage, label, children }: AdminLayoutProps) {
   const router = useRouter();
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, updateProfile } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Centered Profile Quick-Edit modal state
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileStatus, setProfileStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     document.title = `${label.replace(/^Admin /, "")} - Pasar Oro-Oro Dowo`;
   }, [label]);
+
+  function openProfileModal() {
+    setProfileName(currentUser?.username ?? "");
+    setProfileEmail(currentUser?.email ?? "");
+    setProfilePhone(currentUser?.phone ?? "");
+    setProfileStatus(null);
+    setProfileModalOpen(true);
+  }
+
+  async function handleSaveQuickProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profileName.trim() || !profileEmail.trim()) {
+      setProfileStatus({ error: true, text: "Nama pengguna dan email wajib diisi." });
+      return;
+    }
+    setSavingProfile(true);
+    setProfileStatus(null);
+    const error = await updateProfile({
+      username: profileName,
+      email: profileEmail,
+      phone: profilePhone,
+    });
+    setSavingProfile(false);
+    if (error) {
+      setProfileStatus({ error: true, text: error });
+      return;
+    }
+    setProfileStatus({ error: false, text: "Profil berhasil diperbarui." });
+  }
 
   async function handleLogout() {
     await logout();
@@ -40,33 +77,33 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
   return (
     <div
-      className={`app-container grid min-h-screen w-full grid-cols-1 bg-[#F6FBF5] text-[#181D1A]
+      className={`app-container grid min-h-screen w-full grid-cols-1 bg-[#EEF5DF] text-[#181D1A]
         ${sidebarCollapsed
-          ? "md:grid-cols-[72px_minmax(0,1fr)]"
-          : "md:grid-cols-[256px_minmax(0,1fr)]"
+          ? "md:grid-cols-[64px_minmax(0,1fr)]"
+          : "md:grid-cols-[216px_minmax(0,1fr)]"
         } max-[760px]:grid-cols-1`}
     >
-      {/* ── SIDEBAR (256px fixed/sticky) ─────────────────────────────────────── */}
+      {/* ── SIDEBAR (~216px) ─────────────────────────────────────── */}
       <aside
         className={`sidebar sticky top-0 row-span-1 flex h-screen min-w-0 flex-col
-          border-r border-[#4B6515]/10 bg-[#C2DC80]/50 py-5
+          border-r border-[#4B6515]/10 bg-[#DCEBB8] py-4
           max-[760px]:fixed max-[760px]:left-0 max-[760px]:top-0 max-[760px]:z-30
-          max-[760px]:h-dvh max-[760px]:w-64 max-[760px]:bg-[#DCF0AC]
+          max-[760px]:h-dvh max-[760px]:w-[216px]
           max-[760px]:shadow-[12px_0_24px_rgba(43,39,42,0.12)]
           max-[760px]:transition-transform max-[760px]:duration-300
-          ${sidebarCollapsed ? "items-center px-2 max-[760px]:-translate-x-full" : "px-4"}`}
+          ${sidebarCollapsed ? "items-center px-2 max-[760px]:-translate-x-full" : "px-3"}`}
       >
         {/* Brand */}
         <div
-          className={`sidebar-brand flex items-center gap-3 border-b border-[#4B6515]/10 pb-5
+          className={`sidebar-brand flex items-center gap-2.5 border-b border-[#4B6515]/10 pb-4
             ${sidebarCollapsed ? "flex-col justify-center gap-1" : ""}`}
         >
-          <div className="logo-roof-icon h-10 w-10 shrink-0 overflow-hidden">
+          <div className="logo-roof-icon h-9 w-9 shrink-0 overflow-hidden">
             <Image
               src="/assets/logo-pasar.png"
               alt="Pasar Oro-Oro Dowo"
-              width={40}
-              height={40}
+              width={36}
+              height={36}
               className="h-auto max-h-full w-full object-contain object-center"
             />
           </div>
@@ -74,28 +111,28 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
             className={`brand-text flex min-w-0 flex-col leading-tight text-[#181D1A]
               ${sidebarCollapsed ? "hidden" : "items-start"}`}
           >
-            <span className="brand-name text-sm font-bold">Pasar Oro-Oro Dowo</span>
-            <span className="brand-subtitle mt-0.5 text-[11px] font-medium text-[#414941]">Admin Panel</span>
+            <span className="brand-name text-[13px] font-bold">Pasar Oro-Oro Dowo</span>
+            <span className="brand-subtitle mt-0.5 text-[10px] font-medium text-[#414941]">Admin Panel</span>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="sidebar-nav mt-4 grid w-full gap-1" aria-label="Navigasi utama">
+        <nav className="sidebar-nav mt-3 grid w-full gap-1" aria-label="Navigasi utama">
           {getNavigationForRole(currentUser?.role).map((item) => (
             <Link
               key={item.id}
               href={item.path}
               aria-current={activePage === item.id ? "page" : undefined}
               title={sidebarCollapsed ? item.label : undefined}
-              className={`nav-item flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5
-                text-sm font-medium transition-colors
+              className={`nav-item flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-2
+                text-[13px] font-medium transition-colors
                 ${activePage === item.id
-                  ? "bg-[#FBBF24] font-semibold text-white shadow-sm"
+                  ? "bg-[#FBBF24] font-semibold text-white shadow-xs"
                   : "text-[#414941] hover:bg-[#C2DC80]/60 hover:text-[#181D1A]"
                 }
                 ${sidebarCollapsed ? "justify-center px-0" : ""}`}
             >
-              <i className={`fa-solid ${item.icon} w-5 shrink-0 text-center text-base`} />
+              <i className={`fa-solid ${item.icon} w-4 shrink-0 text-center text-sm`} />
               <span className={sidebarCollapsed ? "hidden" : "truncate"}>{item.label}</span>
             </Link>
           ))}
@@ -103,108 +140,214 @@ export default function AdminLayout({ activePage, label, children }: AdminLayout
 
         {/* Status Pasar */}
         <div
-          className={`market-status mt-auto flex items-center gap-3 rounded-xl bg-white/70 p-3.5
-            text-sm text-[#204E2B]
+          className={`market-status mt-auto flex items-center gap-2.5 rounded-xl bg-white/70 p-3
+            text-xs text-[#204E2B]
             ${sidebarCollapsed ? "hidden" : ""}`}
         >
-          <span className="text-base">
+          <span className="text-sm">
             <i className="fa-solid fa-circle-check text-[#16A34A]" />
           </span>
           <div className="flex flex-col">
-            <strong className="text-xs font-bold text-[#181D1A]">Status Pasar</strong>
-            <small className="text-[11px] text-[#414941]">Operasional Aktif</small>
+            <strong className="text-[11px] font-bold text-[#181D1A]">Status Pasar</strong>
+            <small className="text-[10px] text-[#414941]">Operasional Aktif</small>
           </div>
         </div>
       </aside>
 
       {/* ── MAIN CONTENT ────────────────────────────────── */}
-      <div className="main-content flex min-h-0 min-w-0 flex-col overflow-y-auto bg-[#F6FBF5]">
-        {/* Topbar (64px height, 32px horizontal padding) */}
+      <div className="main-content flex min-h-0 min-w-0 flex-col overflow-y-auto bg-[#EEF5DF]">
+        {/* Topbar (56px height, tanpa search bar global) */}
         <header
-          className="topbar sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between
-            gap-4 border-b border-[#DFE4DF] bg-white/85 px-8 backdrop-blur-xs
+          className="topbar sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between
+            gap-3 border-b border-[#DFE4DF] bg-white/85 px-6 backdrop-blur-xs
             max-[760px]:px-4 max-[520px]:gap-2"
         >
-          <div className="topbar-left flex min-w-0 flex-1 items-center gap-3">
+          <div className="topbar-left flex items-center gap-3">
             <button
-              className="menu-toggle grid h-10 w-10 shrink-0 place-items-center rounded-lg
-                border border-[#DFE4DF] bg-white text-[#181D1A] transition-colors hover:bg-[#F6FBF5]"
+              className="menu-toggle grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg
+                border border-[#DFE4DF] bg-white text-[#181D1A] transition-colors hover:bg-[#EEF5DF]"
               type="button"
               aria-label="Toggle Menu"
               aria-expanded={!sidebarCollapsed}
               onClick={() => setSidebarCollapsed((c) => !c)}
             >
-              <i className="fa-solid fa-bars text-sm" />
+              <i className="fa-solid fa-bars text-xs" />
             </button>
-
-            <label
-              className="search-input-wrapper flex h-10 w-full max-w-md min-w-0
-                items-center gap-2.5 rounded-full border border-[#DFE4DF] bg-[#F6FBF5] px-4 text-[#414941]
-                transition-all focus-within:border-[#4B6515] focus-within:bg-white
-                focus-within:ring-2 focus-within:ring-[#C2DC80]/60"
-            >
-              <i className="fa-solid fa-magnifying-glass text-xs" />
-              <input
-                className="w-full min-w-0 border-0 bg-transparent text-xs text-[#181D1A] outline-none
-                  placeholder:text-[#6B7280]"
-                type="search"
-                placeholder="Cari toko, produk, atau pedagang..."
-                aria-label="Cari"
-              />
-            </label>
           </div>
 
-          <div className="topbar-right flex shrink-0 items-center gap-3 max-[520px]:gap-2">
+          <div className="topbar-right flex shrink-0 items-center gap-2.5 max-[520px]:gap-2">
             {/* Notifikasi */}
             <div
-              className="notification-box relative grid h-10 w-10 cursor-pointer place-items-center
-                rounded-lg border border-[#DFE4DF] bg-white text-[#414941] transition-colors hover:bg-[#F6FBF5]"
+              className="notification-box relative grid h-8 w-8 cursor-pointer place-items-center
+                rounded-lg border border-[#DFE4DF] bg-white text-[#414941] transition-colors hover:bg-[#EEF5DF]"
               aria-label="Notifikasi"
             >
-              <i className="fa-regular fa-bell text-sm" />
-              <span className="dot-badge absolute right-2 top-2 h-2 w-2 rounded-full bg-[#BA1A1A]" />
+              <i className="fa-regular fa-bell text-xs" />
+              <span className="dot-badge absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#BA1A1A]" />
             </div>
 
-            {/* Profile */}
-            <div
-              className="admin-profile flex items-center gap-2.5 border-l border-[#DFE4DF]
-                pl-3 max-[520px]:hidden"
+            {/* Profile Button -> Opens centered Edit Profile Modal */}
+            <button
+              type="button"
+              onClick={openProfileModal}
+              className="admin-profile flex cursor-pointer items-center gap-2 border-l border-[#DFE4DF]
+                bg-transparent pl-3 text-left transition-opacity hover:opacity-80 max-[520px]:border-0 max-[520px]:pl-0"
+              aria-label="Buka profil admin"
+              title="Lihat / Edit Profil"
             >
               <div
-                className="profile-avatar grid h-9 w-9 place-items-center rounded-full
+                className="profile-avatar grid h-8 w-8 place-items-center rounded-full
                   bg-[#4B6515] text-xs font-semibold text-white"
               >
                 {currentUser?.role === "seller" ? "P" : (currentUser?.username?.charAt(0).toUpperCase() ?? "A")}
               </div>
-              <div className="profile-meta flex min-w-0 flex-col">
-                <span className="admin-name max-w-[130px] truncate text-sm font-semibold text-[#181D1A]">
+              <div className="profile-meta flex min-w-0 flex-col max-[520px]:hidden">
+                <span className="admin-name max-w-[120px] truncate text-xs font-semibold text-[#181D1A]">
                   {currentUser?.username ?? "Admin"}
                 </span>
-                <span className="admin-role text-[11px] font-medium text-[#414941]">
+                <span className="admin-role text-[10px] font-medium text-[#414941]">
                   {currentUser?.role === "seller" ? "Penjual" : "Admin"}
                 </span>
               </div>
-            </div>
+            </button>
 
             {/* Logout */}
             <button
-              className="logout-button inline-flex h-10 items-center justify-center gap-2
-                rounded-lg border border-[#DFE4DF] bg-white px-3.5 py-2
+              className="logout-button inline-flex h-8 cursor-pointer items-center justify-center gap-1.5
+                rounded-lg border border-[#DFE4DF] bg-white px-3 py-1.5
                 text-xs font-semibold text-[#204E2B] transition-colors hover:bg-[#C2DC80]/40
                 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4B6515]
-                max-[520px]:w-10 max-[520px]:px-0"
+                max-[520px]:w-8 max-[520px]:px-0"
               type="button"
               onClick={handleLogout}
               aria-label="Keluar"
             >
-              <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+              <i className="fa-solid fa-right-from-bracket text-xs" aria-hidden="true" />
               <span className="max-[520px]:hidden">Keluar</span>
             </button>
           </div>
         </header>
 
-        <div className="w-full max-w-full min-w-0 flex-1">{children}</div>
+        <div className="w-full max-w-full min-w-0 flex-1 bg-[#EEF5DF]">{children}</div>
       </div>
+
+      {/* Centered Edit Profile Modal */}
+      {profileModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setProfileModalOpen(false);
+          }}
+        >
+          <section
+            className="w-full max-w-md rounded-2xl border border-[#DFE4DF] bg-white p-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-profile-title"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#DFE4DF] pb-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-[#4B6515] text-sm font-bold text-white">
+                  {(profileName || "AD").slice(0, 2).toUpperCase()}
+                </span>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#4B6515]">
+                    Profil Akun
+                  </p>
+                  <h2 id="quick-profile-title" className="text-base font-bold text-[#181D1A]">
+                    Edit Profil {currentUser?.role === "seller" ? "Penjual" : "Admin"}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                aria-label="Tutup modal profil"
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[#414941] hover:bg-[#EEF5DF]"
+              >
+                <i className="fa-solid fa-xmark text-xs" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveQuickProfile} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#181D1A]">
+                  Nama Lengkap
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={profileName}
+                  onChange={(event) => setProfileName(event.target.value)}
+                  className="h-9 w-full rounded-lg border border-[#DFE4DF] bg-white px-3 text-xs text-[#181D1A] focus:border-[#4B6515] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#181D1A]">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={profileEmail}
+                  onChange={(event) => setProfileEmail(event.target.value)}
+                  className="h-9 w-full rounded-lg border border-[#DFE4DF] bg-white px-3 text-xs text-[#181D1A] focus:border-[#4B6515] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#181D1A]">
+                  No. WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  value={profilePhone}
+                  onChange={(event) => setProfilePhone(event.target.value)}
+                  className="h-9 w-full rounded-lg border border-[#DFE4DF] bg-white px-3 text-xs text-[#181D1A] focus:border-[#4B6515] focus:outline-none"
+                />
+              </div>
+
+              {profileStatus && (
+                <p
+                  className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                    profileStatus.error
+                      ? "bg-red-50 text-[#BA1A1A]"
+                      : "bg-[#DCFCE7] text-[#166534]"
+                  }`}
+                >
+                  {profileStatus.text}
+                </p>
+              )}
+
+              <div className="flex items-center justify-between gap-2 border-t border-[#DFE4DF] pt-3">
+                <Link
+                  href="/pengaturan"
+                  onClick={() => setProfileModalOpen(false)}
+                  className="text-xs font-semibold text-[#4B6515] hover:underline"
+                >
+                  Buka Pengaturan Penuh &rarr;
+                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setProfileModalOpen(false)}
+                    className="h-9 cursor-pointer rounded-lg border border-[#DFE4DF] bg-white px-3 text-xs font-semibold text-[#414941] hover:bg-[#EEF5DF]"
+                  >
+                    Tutup
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="h-9 cursor-pointer rounded-lg bg-[#4B6515] px-3.5 text-xs font-semibold text-white hover:bg-[#3c5210] disabled:opacity-50"
+                  >
+                    {savingProfile ? "Menyimpan..." : "Simpan"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

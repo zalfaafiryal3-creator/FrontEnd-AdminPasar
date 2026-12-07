@@ -39,7 +39,7 @@ const marketStructuredData = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className="min-w-[320px] bg-[#F6FBF5]">
+    <html lang="id" className="min-w-[320px] bg-[#EEF5DF]">
       <head>
         <JsonLd data={marketStructuredData} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         />
       </head>
-      <body className="m-0 min-h-screen min-w-[320px] bg-[#F6FBF5] font-['Plus_Jakarta_Sans','Segoe_UI',sans-serif] text-sm text-[#181D1A] antialiased">
+      <body className="m-0 min-h-screen min-w-[320px] bg-[#EEF5DF] font-['Plus_Jakarta_Sans','Segoe_UI',sans-serif] text-[13px] text-[#181D1A] antialiased">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
