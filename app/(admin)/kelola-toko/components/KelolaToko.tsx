@@ -724,7 +724,7 @@ export default function KelolaToko() {
             <span className="grid h-4 w-4 place-items-center rounded-full bg-white text-[#FBBF24]">
               <i className="fa-solid fa-plus text-[9px]" />
             </span>
-            <span>+ Tambah Toko Baru</span>
+            <span>Tambah Toko Baru</span>
           </button>
         </header>
 
