@@ -45,14 +45,14 @@ function ThumbnailAvatar({
       <img
         src={src}
         alt={alt}
-        className="h-10 w-10 shrink-0 rounded-xl border border-[#dce7c1] object-cover bg-[#f7fbec]"
+        className="h-8 w-8 shrink-0 rounded-lg border border-[#dce7c1] object-cover bg-[#f7fbec]"
       />
     );
   }
 
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dce7c1] bg-[#eef6d9] text-[#4B6515]">
-      <i className={`fa-solid ${fallbackIcon} text-sm`} />
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#dce7c1] bg-[#eef6d9] text-[#4B6515]">
+      <i className={`fa-solid ${fallbackIcon} text-xs`} />
     </div>
   );
 }
@@ -72,14 +72,14 @@ function MobileStatusSwitch({
       disabled={disabled}
       onClick={onToggle}
       aria-pressed={active}
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
         active
           ? "bg-[#e3f3c8] text-[#4B6515] hover:bg-[#d5ebb0]"
           : "bg-[#f3f1ee] text-[#594045] hover:bg-[#e6e1dc]"
       } disabled:cursor-not-allowed disabled:opacity-50`}
     >
       <span
-        className={`h-2 w-2 rounded-full ${
+        className={`h-1.5 w-1.5 rounded-full ${
           active ? "bg-[#4B6515]" : "bg-[#9c8c90]"
         }`}
       />
@@ -106,10 +106,10 @@ function RowActions({
   onDelete: () => void;
 }) {
   const buttonClass =
-    "flex h-8 w-8 items-center justify-center rounded-lg border border-[#dce5c6] bg-white text-xs text-[#4B6515] transition hover:bg-[#f2f7e4] disabled:cursor-not-allowed disabled:opacity-35";
+    "flex h-7 w-7 items-center justify-center rounded-lg border border-[#dce5c6] bg-white text-[11px] text-[#4B6515] transition hover:bg-[#f2f7e4] disabled:cursor-not-allowed disabled:opacity-35";
 
   return (
-    <div className="flex items-center justify-end gap-1.5">
+    <div className="flex items-center justify-end gap-1">
       {onEdit ? (
         <button
           type="button"
@@ -148,7 +148,7 @@ function RowActions({
         onClick={onDelete}
         title="Hapus dari rekomendasi"
         aria-label="Hapus dari rekomendasi"
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-xs text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-white text-[11px] text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-35"
       >
         <i className="fa-solid fa-trash-can" />
       </button>
@@ -403,54 +403,51 @@ export default function KelolaRekomendasi() {
 
   return (
     <AdminLayout activePage="recommendations" label="Kelola Rekomendasi">
-      <div className="mx-auto max-w-7xl space-y-6">
+      <main className="flex min-h-[calc(100vh-58px)] w-full min-w-0 flex-col bg-[#E8F1CE] px-6 py-5 text-[#181D1A] max-[980px]:px-4 max-[560px]:px-3">
         {/* Header & Breadcrumb */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#d6e4b8] bg-white p-6 shadow-xs lg:flex-row lg:items-center">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#6e8537] uppercase">
-              <span>ADMIN PANEL</span>
-              <i className="fa-solid fa-chevron-right text-[9px] text-[#9fb173]" />
-              <span className="text-[#4B6515]">MANAJEMEN REKOMENDASI</span>
-            </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#25330b] sm:text-[26px]">
+        <div className="mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-[#4B6515] uppercase">
+          ADMIN PANEL &nbsp;&rsaquo;&nbsp; MANAJEMEN REKOMENDASI
+        </div>
+
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl min-w-0">
+            <h1 className="m-0 text-[22px] font-bold leading-snug tracking-[-0.02em] text-[#181D1A] max-[640px]:text-lg">
               Kelola Rekomendasi Mobile
             </h1>
-            <p className="max-w-3xl text-sm leading-relaxed text-[#5e6a47]">
+            <p className="mt-1 mb-0 text-xs leading-relaxed text-[#414941]">
               Pilih dan atur daftar toko rekomendasi, kurasi pilihan, serta
               produk pilihan yang tampil di aplikasi mobile Pasar Oro-Oro Dowo.
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={openAddModalForTab}
-              disabled={loading || data?.tableReady === false}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#4B6515] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#3c5210] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <i className="fa-solid fa-plus text-xs" />
-              <span>+ Tambah Rekomendasi</span>
-            </button>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={openAddModalForTab}
+            disabled={loading || data?.tableReady === false}
+            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#4B6515] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#3c5210] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <i className="fa-solid fa-plus text-[11px]" />
+            <span>Tambah Rekomendasi</span>
+          </button>
+        </header>
 
         {/* Warning if SQL table hasn't been created in Supabase */}
         {data && !data.tableReady && data.warning ? (
-          <div className="rounded-2xl border border-[#FBBF24] bg-[#fffbeb] p-4 text-sm text-[#594045] shadow-xs">
-            <div className="flex items-start gap-3">
-              <i className="fa-solid fa-triangle-exclamation mt-0.5 text-base text-[#d97706]" />
+          <div className="mb-4 rounded-xl border border-[#FBBF24] bg-[#fffbeb] px-4 py-3 text-xs text-[#594045] shadow-xs">
+            <div className="flex items-start gap-2.5">
+              <i className="fa-solid fa-triangle-exclamation mt-0.5 text-sm text-[#d97706]" />
               <div>
                 <p className="font-bold text-[#92400e]">
                   Migrasi Tabel Supabase Diperlukan
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#78350f]">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#78350f]">
                   {data.warning} Aplikasi mobile saat ini tetap memakai data
                   bawaan hingga tabel{" "}
-                  <code className="rounded bg-[#fef3c7] px-1.5 py-0.5 font-mono text-[11px]">
+                  <code className="rounded bg-[#fef3c7] px-1 py-0.5 font-mono text-[10px]">
                     &quot;RecommendedStore&quot;
                   </code>{" "}
                   dan{" "}
-                  <code className="rounded bg-[#fef3c7] px-1.5 py-0.5 font-mono text-[11px]">
+                  <code className="rounded bg-[#fef3c7] px-1 py-0.5 font-mono text-[10px]">
                     &quot;RecommendedProduct&quot;
                   </code>{" "}
                   dibuat.
@@ -461,7 +458,7 @@ export default function KelolaRekomendasi() {
         ) : null}
 
         {error ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
             <span>{error}</span>
             <button
               type="button"
@@ -474,9 +471,9 @@ export default function KelolaRekomendasi() {
         ) : null}
 
         {notice ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C2DC80] bg-[#f4fae6] px-4 py-3 text-xs font-semibold text-[#4B6515]">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#4B6515]/25 bg-[#F4F9E6] px-4 py-2.5 text-xs font-semibold text-[#204E2B]">
             <span className="inline-flex items-center gap-2">
-              <i className="fa-solid fa-circle-check" />
+              <i className="fa-solid fa-circle-check text-[#4B6515]" />
               {notice}
             </span>
             <button
@@ -490,79 +487,85 @@ export default function KelolaRekomendasi() {
         ) : null}
 
         {/* 3 Summary KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#d6e4b8] bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-[#6d7e4a] uppercase">
-                TOKO REKOMENDASI AKTIF
-              </span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#C2DC80]/45 text-[#4B6515]">
-                <i className="fa-solid fa-store text-base" />
+        <section className="mb-4 grid grid-cols-3 gap-3.5 max-[980px]:grid-cols-1">
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  TOKO REKOMENDASI AKTIF
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <strong className="text-2xl font-extrabold text-[#181D1A]">
+                    {activeStoreCount}
+                  </strong>
+                  <span className="text-[11px] font-semibold text-[#414941]">
+                    toko aktif
+                  </span>
+                </div>
+              </div>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#C2DC80]/45 text-sm text-[#4B6515]">
+                <i className="fa-solid fa-store" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-[#25330b]">
-                {activeStoreCount}
-              </span>
-              <span className="text-xs font-semibold text-[#6b7753]">
-                toko tampil di mobile
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-[#6f7b58]">
+            <p className="mt-2.5 mb-0 text-[11px] font-medium text-[#414941]">
               Total terdaftar: {stores.length} toko ({stores.length - activeStoreCount} nonaktif)
             </p>
-          </div>
+          </article>
 
-          <div className="rounded-2xl border border-[#d6e4b8] bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-[#6d7e4a] uppercase">
-                KURASI &amp; PRODUK PILIHAN
-              </span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBBF24]/25 text-[#9a6700]">
-                <i className="fa-solid fa-star text-base" />
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  KURASI &amp; PRODUK PILIHAN
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <strong className="text-2xl font-extrabold text-[#181D1A]">
+                    {activeCuratedAndFeaturedCount}
+                  </strong>
+                  <span className="text-[11px] font-semibold text-[#414941]">
+                    produk aktif
+                  </span>
+                </div>
+              </div>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FBBF24]/25 text-sm text-[#D97706]">
+                <i className="fa-solid fa-star" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-[#25330b]">
-                {activeCuratedAndFeaturedCount}
-              </span>
-              <span className="text-xs font-semibold text-[#6b7753]">
-                produk aktif disorot
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-[#6f7b58]">
+            <p className="mt-2.5 mb-0 text-[11px] font-medium text-[#414941]">
               {curated.filter((item) => item.isActive).length} Kurasi Pilihan •{" "}
               {featured.filter((item) => item.isActive).length} Produk Pilihan
             </p>
-          </div>
+          </article>
 
-          <div className="rounded-2xl border border-[#d6e4b8] bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-[#6d7e4a] uppercase">
-                SLOT REKOMENDASI TERSISA
-              </span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#594045]/10 text-[#594045]">
-                <i className="fa-solid fa-layer-group text-base" />
+          <article className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold tracking-[0.06em] text-[#4B6515] uppercase">
+                  SLOT REKOMENDASI TERSISA
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <strong className="text-2xl font-extrabold text-[#181D1A]">
+                    {remainingStoreSlots}
+                  </strong>
+                  <span className="text-[11px] font-semibold text-[#414941]">
+                    dari {data?.maxStoreSlots ?? 10} slot
+                  </span>
+                </div>
+              </div>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#594045]/10 text-sm text-[#594045]">
+                <i className="fa-solid fa-layer-group" />
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-[#25330b]">
-                {remainingStoreSlots}
-              </span>
-              <span className="text-xs font-semibold text-[#6b7753]">
-                dari {data?.maxStoreSlots ?? 10} slot toko unggulan
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-[#6f7b58]">
-              Batas ideal carousel Toko Rekomendasi di beranda mobile.
+            <p className="mt-2.5 mb-0 text-[11px] font-medium text-[#414941]">
+              Kuota ideal carousel Toko Rekomendasi mobile
             </p>
-          </div>
-        </div>
+          </article>
+        </section>
 
         {/* Tab Navigation + Search + Table Container */}
         <div className="rounded-2xl border border-[#d6e4b8] bg-white shadow-xs">
-          <div className="flex flex-col justify-between gap-4 border-b border-[#e8f0d4] p-4 sm:p-5 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#e8f0d4] p-3.5 lg:flex-row lg:items-center">
+            <div className="flex flex-wrap gap-1.5">
               {tabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
                 return (
@@ -573,7 +576,7 @@ export default function KelolaRekomendasi() {
                       setActiveTab(tab.id);
                       setSearch("");
                     }}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
                       isSelected
                         ? "bg-[#C2DC80] text-[#4B6515] shadow-xs"
                         : "bg-[#f6faec] text-[#594045] hover:bg-[#eaf3d3]"
@@ -582,7 +585,7 @@ export default function KelolaRekomendasi() {
                     <i className={`fa-solid ${tab.icon}`} />
                     <span>{tab.label}</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] ${
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
                         isSelected
                           ? "bg-[#4B6515] text-white"
                           : "bg-white text-[#594045]"
@@ -595,8 +598,8 @@ export default function KelolaRekomendasi() {
               })}
             </div>
 
-            <div className="relative w-full lg:w-72">
-              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-[#7f8c66]" />
+            <div className="relative w-full lg:w-64">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] text-[#7f8c66]" />
               <input
                 type="text"
                 value={search}
@@ -606,34 +609,34 @@ export default function KelolaRekomendasi() {
                     ? "Cari toko, blok kios, kategori..."
                     : "Cari produk, toko, atau badge..."
                 }
-                className="w-full rounded-xl border border-[#d5e1ba] bg-[#fafcf5] py-2 pr-3.5 pl-9 text-xs text-[#2b3b0f] focus:border-[#4B6515] focus:bg-white focus:outline-none"
+                className="h-8 w-full rounded-lg border border-[#d5e1ba] bg-[#fafcf5] pr-3 pl-8 text-[11px] text-[#2b3b0f] focus:border-[#4B6515] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-3 py-16 text-sm font-medium text-[#5e6a47]">
+            <div className="flex items-center justify-center gap-2.5 py-12 text-xs font-medium text-[#5e6a47]">
               <i className="fa-solid fa-spinner fa-spin text-[#4B6515]" />
               <span>Memuat data rekomendasi dari Supabase...</span>
             </div>
           ) : activeTab === "stores" ? (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[11px] font-bold tracking-wider text-[#4B6515] uppercase">
-                    <th className="w-20 px-5 py-3.5">Urutan</th>
-                    <th className="px-5 py-3.5">Nama Toko &amp; Kios</th>
-                    <th className="px-5 py-3.5">Kategori</th>
-                    <th className="px-5 py-3.5">Status Mobile</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[10px] font-bold tracking-wider text-[#4B6515] uppercase">
+                    <th className="w-16 px-4 py-2.5">Urutan</th>
+                    <th className="px-4 py-2.5">Nama Toko &amp; Kios</th>
+                    <th className="px-4 py-2.5">Kategori</th>
+                    <th className="px-4 py-2.5">Status Mobile</th>
+                    <th className="px-4 py-2.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#edf3df] text-sm">
+                <tbody className="divide-y divide-[#edf3df] text-xs">
                   {filteredStores.length === 0 ? (
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-5 py-12 text-center text-xs text-[#6f7b58]"
+                        className="px-4 py-10 text-center text-xs text-[#6f7b58]"
                       >
                         Belum ada Toko Rekomendasi. Klik{" "}
                         <strong>+ Tambah Rekomendasi</strong> untuk memilih toko
@@ -646,23 +649,23 @@ export default function KelolaRekomendasi() {
                         key={item.id}
                         className="transition hover:bg-[#fbfdf6]"
                       >
-                        <td className="px-5 py-3.5">
-                          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#eef6d9] px-2 text-xs font-extrabold text-[#4B6515]">
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#eef6d9] px-1.5 text-[11px] font-extrabold text-[#4B6515]">
                             #{item.sortOrder}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5">
                             <ThumbnailAvatar
                               src={item.photoUrl}
                               alt={item.storeName}
                               fallbackIcon="fa-store"
                             />
                             <div>
-                              <p className="font-bold text-[#25330b]">
+                              <p className="text-xs font-bold text-[#25330b]">
                                 {item.storeName}
                               </p>
-                              <p className="text-xs text-[#6e7b56]">
+                              <p className="text-[11px] text-[#6e7b56]">
                                 {item.zone} •{" "}
                                 <span className="capitalize">
                                   {item.storeStatus.replace(/_/g, " ")}
@@ -671,12 +674,12 @@ export default function KelolaRekomendasi() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <span className="inline-flex rounded-full bg-[#fef3c7] px-2.5 py-1 text-[11px] font-bold text-[#78350f]">
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[10px] font-bold text-[#78350f]">
                             {item.categoryName}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-2.5">
                           <MobileStatusSwitch
                             active={item.isActive}
                             disabled={busyKey === `store-${item.id}`}
@@ -694,7 +697,7 @@ export default function KelolaRekomendasi() {
                             }
                           />
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-2.5">
                           <RowActions
                             index={index}
                             total={filteredStores.length}
@@ -739,23 +742,23 @@ export default function KelolaRekomendasi() {
             </div>
           ) : activeTab === "curated" ? (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[11px] font-bold tracking-wider text-[#4B6515] uppercase">
-                    <th className="w-20 px-5 py-3.5">Urutan</th>
-                    <th className="px-5 py-3.5">Nama Produk &amp; Toko</th>
-                    <th className="px-5 py-3.5">Label Badge</th>
-                    <th className="px-5 py-3.5">Deskripsi Singkat</th>
-                    <th className="px-5 py-3.5">Status Mobile</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[10px] font-bold tracking-wider text-[#4B6515] uppercase">
+                    <th className="w-16 px-4 py-2.5">Urutan</th>
+                    <th className="px-4 py-2.5">Nama Produk &amp; Toko</th>
+                    <th className="px-4 py-2.5">Label Badge</th>
+                    <th className="px-4 py-2.5">Deskripsi Singkat</th>
+                    <th className="px-4 py-2.5">Status Mobile</th>
+                    <th className="px-4 py-2.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#edf3df] text-sm">
+                <tbody className="divide-y divide-[#edf3df] text-xs">
                   {filteredCurated.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-5 py-12 text-center text-xs text-[#6f7b58]"
+                        className="px-4 py-10 text-center text-xs text-[#6f7b58]"
                       >
                         Belum ada Kurasi Pilihan. Klik{" "}
                         <strong>+ Tambah Rekomendasi</strong> untuk menambahkan
@@ -768,39 +771,39 @@ export default function KelolaRekomendasi() {
                         key={item.id}
                         className="transition hover:bg-[#fbfdf6]"
                       >
-                        <td className="px-5 py-3.5">
-                          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#eef6d9] px-2 text-xs font-extrabold text-[#4B6515]">
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#eef6d9] px-1.5 text-[11px] font-extrabold text-[#4B6515]">
                             #{item.sortOrder}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5">
                             <ThumbnailAvatar
                               src={item.photoUrl}
                               alt={item.productName}
                               fallbackIcon="fa-bowl-food"
                             />
                             <div>
-                              <p className="font-bold text-[#25330b]">
+                              <p className="text-xs font-bold text-[#25330b]">
                                 {item.productName}
                               </p>
-                              <p className="text-xs text-[#6e7b56]">
+                              <p className="text-[11px] text-[#6e7b56]">
                                 {item.storeName} • {formatRupiah(item.price)}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <span className="inline-flex rounded-full bg-[#FBBF24]/25 px-3 py-1 text-[10px] font-extrabold tracking-wide text-[#4B6515] uppercase">
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex rounded-full bg-[#FBBF24]/25 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-[#4B6515] uppercase">
                             {item.badgeLabel || "PILIHAN PENGUNJUNG"}
                           </span>
                         </td>
-                        <td className="max-w-xs px-5 py-3.5">
-                          <p className="line-clamp-2 text-xs text-[#594045]">
+                        <td className="max-w-xs px-4 py-2.5">
+                          <p className="line-clamp-2 text-[11px] text-[#594045]">
                             {item.shortDescription || "—"}
                           </p>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-2.5">
                           <MobileStatusSwitch
                             active={item.isActive}
                             disabled={busyKey === `product-${item.id}`}
@@ -818,7 +821,7 @@ export default function KelolaRekomendasi() {
                             }
                           />
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-2.5">
                           <RowActions
                             index={index}
                             total={filteredCurated.length}
@@ -870,23 +873,23 @@ export default function KelolaRekomendasi() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[11px] font-bold tracking-wider text-[#4B6515] uppercase">
-                    <th className="w-20 px-5 py-3.5">Urutan</th>
-                    <th className="px-5 py-3.5">Nama Produk</th>
-                    <th className="px-5 py-3.5">Nama Toko</th>
-                    <th className="px-5 py-3.5">Harga</th>
-                    <th className="px-5 py-3.5">Status Mobile</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                  <tr className="border-b border-[#e8f0d4] bg-[#f8fbef] text-[10px] font-bold tracking-wider text-[#4B6515] uppercase">
+                    <th className="w-16 px-4 py-2.5">Urutan</th>
+                    <th className="px-4 py-2.5">Nama Produk</th>
+                    <th className="px-4 py-2.5">Nama Toko</th>
+                    <th className="px-4 py-2.5">Harga</th>
+                    <th className="px-4 py-2.5">Status Mobile</th>
+                    <th className="px-4 py-2.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#edf3df] text-sm">
+                <tbody className="divide-y divide-[#edf3df] text-xs">
                   {filteredFeatured.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="px-5 py-12 text-center text-xs text-[#6f7b58]"
+                        className="px-4 py-10 text-center text-xs text-[#6f7b58]"
                       >
                         Belum ada Produk Pilihan. Klik{" "}
                         <strong>+ Tambah Rekomendasi</strong> untuk memilih
@@ -900,35 +903,35 @@ export default function KelolaRekomendasi() {
                           key={item.id}
                           className="transition hover:bg-[#fbfdf6]"
                         >
-                          <td className="px-5 py-3.5">
-                            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#eef6d9] px-2 text-xs font-extrabold text-[#4B6515]">
+                          <td className="px-4 py-2.5">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#eef6d9] px-1.5 text-[11px] font-extrabold text-[#4B6515]">
                               #{item.sortOrder}
                             </span>
                           </td>
-                          <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-3">
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-2.5">
                               <ThumbnailAvatar
                                 src={item.photoUrl}
                                 alt={item.productName}
                                 fallbackIcon="fa-utensils"
                               />
                               <div>
-                                <p className="font-bold text-[#25330b]">
+                                <p className="text-xs font-bold text-[#25330b]">
                                   {item.productName}
                                 </p>
-                                <p className="text-xs text-[#6e7b56]">
+                                <p className="text-[11px] text-[#6e7b56]">
                                   {item.categoryName}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-5 py-3.5 font-medium text-[#594045]">
+                          <td className="px-4 py-2.5 font-medium text-[#594045]">
                             {item.storeName}
                           </td>
-                          <td className="px-5 py-3.5 font-bold text-[#4B6515]">
+                          <td className="px-4 py-2.5 font-bold text-[#4B6515]">
                             {formatRupiah(item.price)}
                           </td>
-                          <td className="px-5 py-3.5">
+                          <td className="px-4 py-2.5">
                             <MobileStatusSwitch
                               active={item.isActive}
                               disabled={busyKey === `featured-${item.id}`}
@@ -946,7 +949,7 @@ export default function KelolaRekomendasi() {
                               }
                             />
                           </td>
-                          <td className="px-5 py-3.5">
+                          <td className="px-4 py-2.5">
                             <RowActions
                               index={index}
                               total={filteredFeatured.length}
@@ -992,7 +995,7 @@ export default function KelolaRekomendasi() {
             </div>
           )}
         </div>
-      </div>
+      </main>
 
       <AddRecommendedStoreModal
         open={storeModalOpen}
