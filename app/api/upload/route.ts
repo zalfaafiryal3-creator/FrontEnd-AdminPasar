@@ -19,6 +19,11 @@ type CloudinaryConfig = {
   apiSecret: string;
 };
 
+function cleanEnv(value: string | undefined): string {
+  if (!value) return "";
+  return value.trim().replace(/^["']|["']$/g, "").trim();
+}
+
 function sanitizeFolder(raw: FormDataEntryValue | null): string {
   if (typeof raw !== "string") return "stores";
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -44,15 +49,19 @@ function extensionForMime(mime: string): string {
 }
 
 function resolveCloudinaryConfig(): CloudinaryConfig | null {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const cloudName = cleanEnv(
+    process.env.CLOUDINARY_CLOUD_NAME ?? process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+  );
+  const apiKey = cleanEnv(
+    process.env.CLOUDINARY_API_KEY ?? process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
+  );
+  const apiSecret = cleanEnv(process.env.CLOUDINARY_API_SECRET);
 
   if (cloudName && apiKey && apiSecret) {
     return { cloudName, apiKey, apiSecret };
   }
 
-  const cloudinaryUrl = process.env.CLOUDINARY_URL?.trim();
+  const cloudinaryUrl = cleanEnv(process.env.CLOUDINARY_URL);
   if (!cloudinaryUrl) return null;
 
   try {
@@ -74,6 +83,38 @@ function resolveCloudinaryConfig(): CloudinaryConfig | null {
   }
 
   return null;
+}
+
+function getMissingCloudinaryKeys(): string[] {
+  if (resolveCloudinaryConfig()) return [];
+  const missing: string[] = [];
+  if (
+    !cleanEnv(
+      process.env.CLOUDINARY_CLOUD_NAME ?? process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+    )
+  ) {
+    missing.push("CLOUDINARY_CLOUD_NAME");
+  }
+  if (
+    !cleanEnv(
+      process.env.CLOUDINARY_API_KEY ?? process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
+    )
+  ) {
+    missing.push("CLOUDINARY_API_KEY");
+  }
+  if (!cleanEnv(process.env.CLOUDINARY_API_SECRET)) {
+    missing.push("CLOUDINARY_API_SECRET");
+  }
+  return missing;
+}
+
+export async function GET() {
+  const configured = Boolean(resolveCloudinaryConfig());
+  return NextResponse.json({
+    activeProvider: configured ? "cloudinary" : "supabase",
+    cloudinaryConfigured: configured,
+    missingKeys: getMissingCloudinaryKeys(),
+  });
 }
 
 async function uploadToCloudinary(
