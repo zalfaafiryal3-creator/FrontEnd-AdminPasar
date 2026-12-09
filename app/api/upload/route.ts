@@ -13,10 +13,28 @@ const ALLOWED_TYPES = new Set([
 ]);
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
+type CloudinaryConfig = {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+};
+
 function sanitizeFolder(raw: FormDataEntryValue | null): string {
   if (typeof raw !== "string") return "stores";
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, "");
   return cleaned || "stores";
+}
+
+function resolveImageMime(file: File): string | null {
+  const rawType = file.type.trim().toLowerCase();
+  if (rawType === "image/pjpeg" || rawType === "image/jpg") return "image/jpeg";
+  if (ALLOWED_TYPES.has(rawType)) return rawType;
+
+  const ext = file.name.split(".").pop()?.trim().toLowerCase();
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  return null;
 }
 
 function extensionForMime(mime: string): string {
@@ -25,27 +43,63 @@ function extensionForMime(mime: string): string {
   return "jpg";
 }
 
+function resolveCloudinaryConfig(): CloudinaryConfig | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+
+  const cloudinaryUrl = process.env.CLOUDINARY_URL?.trim();
+  if (!cloudinaryUrl) return null;
+
+  try {
+    const parsed = new URL(cloudinaryUrl);
+    if (
+      parsed.protocol === "cloudinary:" &&
+      parsed.hostname &&
+      parsed.username &&
+      parsed.password
+    ) {
+      return {
+        cloudName: decodeURIComponent(parsed.hostname),
+        apiKey: decodeURIComponent(parsed.username),
+        apiSecret: decodeURIComponent(parsed.password),
+      };
+    }
+  } catch {
+    // Ignore malformed CLOUDINARY_URL; handled as unconfigured below.
+  }
+
+  return null;
+}
+
 async function uploadToCloudinary(
-  file: File,
+  buffer: Buffer,
+  mimeType: string,
   folder: string,
-  cloudName: string,
-  apiKey: string,
-  apiSecret: string,
+  config: CloudinaryConfig,
 ) {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const cloudinaryFolder = `pasar-oro-oro-dowo/${folder}`;
-  const signaturePayload = `folder=${cloudinaryFolder}&timestamp=${timestamp}${apiSecret}`;
-  const signature = crypto.createHash("sha1").update(signaturePayload).digest("hex");
+  const signaturePayload = `folder=${cloudinaryFolder}&timestamp=${timestamp}${config.apiSecret}`;
+  const signature = crypto
+    .createHash("sha1")
+    .update(signaturePayload)
+    .digest("hex");
 
+  const dataUri = `data:${mimeType};base64,${buffer.toString("base64")}`;
   const payload = new FormData();
-  payload.append("file", file);
-  payload.append("api_key", apiKey);
+  payload.append("file", dataUri);
+  payload.append("api_key", config.apiKey);
   payload.append("timestamp", timestamp);
   payload.append("folder", cloudinaryFolder);
   payload.append("signature", signature);
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`,
     { method: "POST", body: payload },
   );
 
@@ -64,6 +118,7 @@ async function uploadToCloudinary(
   return {
     url: result.secure_url,
     publicId: result.public_id ?? "",
+    provider: "cloudinary" as const,
     message: "Foto berhasil diunggah ke Cloudinary.",
   };
 }
@@ -85,7 +140,8 @@ export async function POST(request: NextRequest) {
       return jsonError("Tidak ada file gambar yang dipilih.", 400);
     }
 
-    if (!ALLOWED_TYPES.has(fileEntry.type)) {
+    const mimeType = resolveImageMime(fileEntry);
+    if (!mimeType) {
       return jsonError(
         "Format file tidak didukung. Harap unggah file JPG, PNG, atau WebP.",
         400,
@@ -96,32 +152,33 @@ export async function POST(request: NextRequest) {
       return jsonError("Ukuran file terlalu besar. Maksimal 5MB.", 400);
     }
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+    const buffer = Buffer.from(await fileEntry.arrayBuffer());
+    const cloudinaryConfig = resolveCloudinaryConfig();
 
-    if (cloudName && apiKey && apiSecret) {
+    if (cloudinaryConfig) {
       const uploaded = await uploadToCloudinary(
-        fileEntry,
+        buffer,
+        mimeType,
         folder,
-        cloudName,
-        apiKey,
-        apiSecret,
+        cloudinaryConfig,
       );
       return NextResponse.json(uploaded, { status: 200 });
     }
+
+    console.warn(
+      "[/api/upload] Kredensial Cloudinary belum diset di environment server; fallback ke Supabase Storage.",
+    );
 
     const supabase = getSupabaseServerClient();
     const bucket = (
       process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET || "images"
     ).trim();
-    const filePath = `${folder}/${crypto.randomUUID()}.${extensionForMime(fileEntry.type)}`;
-    const buffer = Buffer.from(await fileEntry.arrayBuffer());
+    const filePath = `${folder}/${crypto.randomUUID()}.${extensionForMime(mimeType)}`;
 
     let { error: uploadError } = await supabase.storage
       .from(bucket)
       .upload(filePath, buffer, {
-        contentType: fileEntry.type,
+        contentType: mimeType,
         upsert: false,
       });
 
@@ -130,7 +187,7 @@ export async function POST(request: NextRequest) {
       const retry = await supabase.storage
         .from(bucket)
         .upload(filePath, buffer, {
-          contentType: fileEntry.type,
+          contentType: mimeType,
           upsert: false,
         });
       uploadError = retry.error;
@@ -147,6 +204,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       url: publicUrlData.publicUrl,
       publicId: filePath,
+      provider: "supabase" as const,
       message: "Foto berhasil diunggah ke Supabase Storage.",
     });
   } catch (error) {
